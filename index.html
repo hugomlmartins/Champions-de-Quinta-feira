@@ -1349,18 +1349,49 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       if (entered.trim() === expectedPin) {
         isOrganizerUnlocked = true;
     
-    document.addEventListener("pointerdown", function startMp3OnFirstInteraction() {
+    let mp3AutoplayPending = false;
+
+    function tryStartRepoMp3Autoplay() {
       const audio = getMp3AudioElement();
-      if (audio && mp3Playlist.length > 0 && audio.paused) {
-        if (!audio.src && mp3Playlist[Math.max(0, currentMp3Index)]) {
-          audio.src = mp3Playlist[Math.max(0, currentMp3Index)].url;
-        }
-        if (audio.src) {
-          audio.play().then(() => renderMp3Bar()).catch(() => {});
-        }
+      if (!audio || !mp3Playlist.length) return;
+      if (currentMp3Index < 0) currentMp3Index = 0;
+      const track = mp3Playlist[currentMp3Index] || mp3Playlist[0];
+      if (!track || !track.url) return;
+
+      if (!audio.getAttribute("src")) {
+        audio.src = track.url;
+        audio.load();
       }
-      document.removeEventListener("pointerdown", startMp3OnFirstInteraction);
-    }, { once: true });
+
+      audio.play().then(() => {
+        mp3AutoplayPending = false;
+        renderMp3Bar();
+      }).catch(() => {
+        mp3AutoplayPending = true;
+        renderMp3Bar();
+      });
+    }
+
+    ["pointerdown", "keydown", "touchstart", "click"].forEach(evtName => {
+      document.addEventListener(evtName, function onUserGestureStartMp3() {
+        const audio = getMp3AudioElement();
+        if (!audio || !mp3Playlist.length) return;
+        if (!audio.paused) {
+          mp3AutoplayPending = false;
+          return;
+        }
+        if (currentMp3Index < 0) currentMp3Index = 0;
+        const track = mp3Playlist[currentMp3Index] || mp3Playlist[0];
+        if (track && (!audio.getAttribute("src") || audio.getAttribute("src") !== track.url)) {
+          audio.src = track.url;
+          audio.load();
+        }
+        audio.play().then(() => {
+          mp3AutoplayPending = false;
+          renderMp3Bar();
+        }).catch(() => {});
+      }, { passive: true });
+    });
 
     renderAll();
         showToast("🔓 Modo Organizador desbloqueado nesta sessão.");
@@ -1539,12 +1570,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
             if (repoTracks.length) {
               mp3Playlist = repoTracks;
               currentMp3Index = 0;
-              const audio = getMp3AudioElement();
-              if (audio) {
-                audio.src = repoTracks[0].url;
-                audio.load();
-                audio.play().catch(() => {});
-              }
+              tryStartRepoMp3Autoplay();
             }
           }
         }
