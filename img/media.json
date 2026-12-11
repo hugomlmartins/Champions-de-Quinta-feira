@@ -1,35 +1,12 @@
 {
   "tournamentLogo": "./img/Logo torneio.png",
   "teamLogos": {
-    "Sintrense Amarelo": "./img/Sintrense Amarelo.png",
-    "Sintrense Verde": "./img/Sintrense Verde.png",
-    "Sintrense Vermelho": "./img/Sintrense Vermelho.png"
+    "Sintrense Amarelo": "",
+    "Sintrense Vermelho": "",
+    "Sintrense Verde": ""
   },
-  "playerPhotos": {
-    "António": "./img/Antonio.jpg",
-    "Braz": "./img/Braz.jpg",
-    "Bráulio": "./img/Bráulio.jpg",
-    "Diogo": "./img/Diogo.jpg",
-    "Duarte": "./img/Duarte.jpg",
-    "Kerem": "./img/Kerem.jpg",
-    "Melo": "./img/Melo.jpg",
-    "Miguel": "./img/Miguel.jpg",
-    "Paredes": "./img/Paredes.jpg",
-    "Parracho": "./img/Parracho.jpg",
-    "Passarinho": "./img/Passarinho.jpg",
-    "Pires": "./img/Pires.jpg",
-    "Rebocho": "./img/Rebocho.jpg",
-    "Rodrigo": "./img/Rodrigo.jpg",
-    "Ruan": "./img/Ruan.jpg",
-    "Ruben": "./img/Ruben.jpg",
-    "Rui": "./img/Rui.jpg",
-    "Samir": "./img/Samir.jpg",
-    "Santi": "./img/Santi.jpg",
-    "Saramago": "./img/Saramago.jpg",
-    "Silvestre": "./img/Silvestre.jpg",
-    "Sénica": "./img/Sénica.jpg",
-    "Teixeira": "./img/Teixeira.jpg",
-    "Trindade": "./img/Trindade.jpg",
-    "Vale": "./img/Vale.jpg"
+  "playerPhotos": {},
+  "winnerPhotos": {
+    "10-12-26": "./img/vencedoratreino1.jpeg"
   }
 }
