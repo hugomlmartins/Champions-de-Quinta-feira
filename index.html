@@ -2937,7 +2937,8 @@ Introduz o PIN de organizador para ${actionLabel}:`);
         "Sintrense Verde": []
       };
 
-      text.split(/?
+      text.split(/
+?
 /).forEach(line => {
         const clean = line.trim();
         if (!clean) return;
