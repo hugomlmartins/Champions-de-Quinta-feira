@@ -6,7 +6,7 @@
     "Sintrense Vermelho": "./img/Sintrense Vermelho.png"
   },
   "playerPhotos": {
-    "António": "./img/António.jpg",
+    "António": "./img/Antonio.jpg",
     "Braz": "./img/Braz.jpg",
     "Bráulio": "./img/Bráulio.jpg",
     "Diogo": "./img/Diogo.jpg",
@@ -31,5 +31,8 @@
     "Teixeira": "./img/Teixeira.jpg",
     "Trindade": "./img/Trindade.jpg",
     "Vale": "./img/Vale.jpg"
+  },
+  "winnerPhotos": {
+    "10-12-26": "./img/vencedoratreino1.jpeg"
   }
 }
