@@ -1,0 +1,3344 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Champions da Carreirinha — Centro de Competição & Estatísticas</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --surface: #121a2b;
+      --surface-2: #182338;
+      --surface-3: #202e48;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f6fc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-2: #38bdf8;
+      --gold: #facc15;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, rgba(34, 197, 94, 0.08), transparent 45%),
+                  radial-gradient(circle at top left, rgba(234, 179, 8, 0.07), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(11, 16, 27, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+
+    .topbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold), var(--accent));
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      color: #091018;
+      font-weight: 800;
+      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.25);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .brand-badge img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    .dot.err { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+
+    button:hover:not(:disabled), .btn:hover {
+      background: var(--surface-3);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #16a34a, #22c55e);
+      border-color: transparent;
+      color: #06110a;
+      font-weight: 700;
+    }
+
+    button.primary:hover:not(:disabled) { filter: brightness(1.06); }
+
+    button.gold {
+      background: linear-gradient(135deg, #eab308, #facc15);
+      border-color: transparent;
+      color: #151002;
+      font-weight: 700;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    button.small, .btn.small { padding: 5px 9px; font-size: 0.75rem; }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .mp3-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .mp3-bar-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mp3-status {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .mp3-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mp3-tracks {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+
+    .mp3-track-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+
+    .mp3-track-item.active {
+      border-color: var(--accent-2);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--text);
+      box-shadow: inset 0 -2px 0 var(--accent);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    @media (max-width: 1050px) {
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .kpi-card {
+      background: linear-gradient(160deg, var(--surface-2), var(--surface));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+    }
+
+    .kpi-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+    .kpi-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 10px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    th.center, td.center { text-align: center; }
+
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+
+    .team-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+    }
+
+    .team-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .team-logo-img {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .pos-pill {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      display: inline-grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.78rem;
+      background: var(--surface-3);
+    }
+
+    .pos-1 { background: rgba(250, 204, 21, 0.22); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45); }
+    .pos-2 { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35); }
+    .pos-3 { background: rgba(217, 119, 6, 0.22); color: #fbbf24; border: 1px solid rgba(217, 119, 6, 0.4); }
+
+    .match-row {
+      display: grid;
+      grid-template-columns: 62px 1fr 125px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 780px) {
+      .match-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
+
+    .score-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    input[type="number"], input[type="text"], input[type="url"], select, textarea {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      font-family: inherit;
+    }
+
+    input[type="number"].score-inp {
+      width: 48px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 6px 4px;
+    }
+
+    input[type="number"].pen-inp {
+      width: 54px;
+      text-align: center;
+      font-weight: 700;
+      padding: 5px 4px;
+      border-color: rgba(250, 204, 21, 0.4);
+    }
+
+    .tiebreak-box {
+      margin-top: 14px;
+      padding: 13px;
+      border-radius: var(--radius-sm);
+      background: rgba(250, 204, 21, 0.06);
+      border: 1px solid rgba(250, 204, 21, 0.25);
+    }
+
+    .tiebreak-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #fde047;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .form-badges {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .f-badge {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      display: inline-grid;
+      place-items: center;
+    }
+
+    .f-V { background: rgba(34, 197, 94, 0.22); color: #4ade80; }
+    .f-E { background: rgba(148, 163, 184, 0.22); color: #cbd5e1; }
+    .f-D { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--surface-3);
+      border: 1px solid var(--border-strong);
+      display: inline-grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.76rem;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .player-cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .attendance-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .attendance-grid { grid-template-columns: 1fr; }
+    }
+
+    .att-col {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .att-player {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .att-player label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 0.83rem;
+      flex: 1;
+    }
+
+    .team-logo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 13, 0.78);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .event-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 7px;
+      font-size: 0.83rem;
+    }
+
+    .muted { color: var(--muted); }
+    .tag {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 600;
+    }
+
+    .tag-xmas {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface-3);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      z-index: 100;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .help-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .import-log {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.79rem;
+      color: var(--text);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" id="headerTournamentLogo">⚽</div>
+        <div>
+          <h1 id="headerTournamentTitle">Champions da Carreirinha</h1>
+          <p>Classificação Geral · Treinos (6 Jogos) · Desempate: Pontos → Confronto Direto (2 Jogos) → Penáltis</p>
+        </div>
+      </div>
+      <div class="actions-bar">
+        <div class="sync-pill" id="syncStatus">
+          <span class="dot" id="syncDot"></span>
+          <span id="syncText">Dados locais carregados</span>
+        </div>
+        <div class="sync-pill" id="modeBadge" style="cursor:pointer;" onclick="handleModeBadgeClick()" title="Alternar entre Modo Leitura e Modo Organizador">
+          <span id="modeBadgeText">🔒 Só Leitura</span>
+        </div>
+        <div id="organizerPinBar" style="display:inline-flex; align-items:center; gap:6px;">
+          <input type="password" id="headerPinInput" placeholder="PIN" style="width:94px; padding:6px 8px; font-size:0.78rem;" onkeydown="if(event.key==='Enter') unlockWithHeaderPin()" />
+          <button class="small primary" id="btnUnlockHeaderPin" onclick="unlockWithHeaderPin()">🔓 Desbloquear</button>
+        </div>
+        <button class="gold" id="btnDriveModal" onclick="openDriveModal()">☁️ Google Drive / Excel</button>
+        <button class="small" id="syncNowBtn" onclick="syncFromDriveUrl(false)" title="Sincronizar agora com a folha ligada">🔄 Sincronizar</button>
+        <button onclick="exportPngSummary()">🖼️ PNG WhatsApp</button>
+        <button id="btnExportJson" onclick="exportJsonBackup()">💾 Backup JSON</button>
+        <label class="btn small" id="btnRestoreJson" title="Restaurar backup JSON">
+          📂 Restaurar JSON
+          <input type="file" accept=".json,application/json" style="display:none;" onchange="importJsonBackup(event)" />
+        </label>
+        <button class="danger small" id="btnResetAll" onclick="resetAllData()">↺ Repor</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- LEITOR MP3 EM LOOP (ATÉ 10 FICHEIROS) -->
+    <section class="mp3-bar" id="mp3BarSection" aria-label="Música ambiente em loop">
+      <div class="mp3-bar-top">
+        <div class="mp3-status">
+          <span>🎵 <strong>Música Ambiente (Loop MP3):</strong></span>
+          <span id="mp3CurrentLabel" class="muted">Sem ficheiros MP3 carregados (máx. 10)</span>
+          <span class="tag" id="mp3CountTag">0 / 10</span>
+        </div>
+        <div class="mp3-controls">
+          <label class="btn primary small" id="btnAddMp3" title="Adicionar até 10 ficheiros MP3">
+            ➕ Adicionar MP3
+            <input type="file" id="mp3FileInput" accept="audio/mpeg,audio/mp3,.mp3" multiple style="display:none;" onchange="handleMp3FilesUpload(event)" />
+          </label>
+          <button class="small" id="toggleMp3PlayBtn" onclick="toggleMp3Playback()">▶️ Reproduzir</button>
+          <button class="small" id="toggleMp3MuteBtn" onclick="toggleMp3Mute()">🔊 Som</button>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--muted);">
+            🔉
+            <input type="range" id="mp3VolumeSlider" min="0" max="100" value="25" oninput="onMp3VolumeChange(this.value)" style="width:74px; accent-color:#38bdf8; cursor:pointer;" />
+          </label>
+          <button class="small" id="btnToggleMp3List" onclick="toggleMp3ListBox()">📋 Lista</button>
+          <button class="small danger" id="btnClearMp3" onclick="clearMp3Playlist()">🗑️ Limpar</button>
+        </div>
+      </div>
+      <audio id="mp3AudioPlayer" preload="metadata" onended="handleMp3Ended()"></audio>
+      <div class="mp3-tracks" id="mp3TracksBox" style="display:none;"></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="geral" onclick="switchTab('geral')">🏆 Classificação Geral</button>
+      <button class="tab-btn" data-tab="treino" onclick="switchTab('treino')">📅 Treinos & Jogos</button>
+      <button class="tab-btn" data-tab="atletas" onclick="switchTab('atletas')">📊 Estatísticas Individuais</button>
+      <button class="tab-btn" data-tab="equipas" onclick="switchTab('equipas')">👥 Equipas & Plantéis</button>
+      <button class="tab-btn" data-tab="campeas" onclick="switchTab('campeas')">📸 Galeria de Campeões</button>
+    </nav>
+
+    <!-- TAB 1: CLASSIFICAÇÃO GERAL -->
+    <section class="tab-panel active" id="tab-geral">
+      <div class="grid-4" style="margin-bottom: 18px;" id="geralKpis"></div>
+
+      <div class="card" id="geralTournamentLogoCard" style="margin-bottom: 18px; padding: 12px 16px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <strong>🏆 Logotipo do Torneio:</strong>
+            <span class="card-sub" id="geralTournamentLogoStatus">Sem logotipo carregado</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <label class="btn primary small" id="btnGeralUploadTournamentLogo">
+              🛡️ Carregar Logotipo
+              <input type="file" accept="image/*" style="display:none;" onchange="uploadTournamentLogo(event)" />
+            </label>
+            <button class="small danger" id="btnGeralRemoveTournamentLogo" onclick="removeTournamentLogo()">Remover</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom: 18px;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🏆 Classificação Geral do Torneio</div>
+              <div class="card-sub">Pontos de pódio: 1.º = 3 pts · 2.º = 2 pts · 3.º = 1 pt (treinos concluídos)</div>
+            </div>
+            <span class="tag" id="completedTrainingsBadge">0 treinos concluídos</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th class="center">Pos</th>
+                  <th>Equipa</th>
+                  <th class="num">Pts</th>
+                  <th class="num">Treinos</th>
+                  <th class="num">1.ºs</th>
+                  <th class="num">DG Acum.</th>
+                  <th class="num">GM Acum.</th>
+                </tr>
+              </thead>
+              <tbody id="geralTableBody"></tbody>
+            </table>
+          </div>
+          <div class="help-box">
+            <strong>Regras do Torneio:</strong> Cada treino tem 6 jogos (dupla volta — 4 jogos por equipa). Vitória = 3 pts, Empate = 1 pt, Derrota = 0 pts. Desempate do treino: <strong>1) Pontos (4 jogos)</strong> → <strong>2) Confronto direto (2 jogos combinados)</strong> → <strong>3) Penáltis</strong>.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🧤 Guarda-Redes Menos Batido</div>
+              <div class="card-sub">Média de golos sofridos por jogo nos treinos com presença registada</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Guarda-Redes</th>
+                  <th>Equipa</th>
+                  <th class="num">Jogos</th>
+                  <th class="num">GS</th>
+                  <th class="num">Média GS</th>
+                  <th class="num">Clean Sheets</th>
+                </tr>
+              </thead>
+              <tbody id="gkTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚽ Top Marcadores</div>
+              <div class="card-sub">Golos registados nas fichas de jogo</div>
+            </div>
+          </div>
+          <div id="topScorersList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">🎯 Top Assistências</div>
+              <div class="card-sub">Assistências registadas nas fichas de jogo</div>
+            </div>
+          </div>
+          <div id="topAssistsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TREINOS & JOGOS -->
+    <section class="tab-panel" id="tab-treino">
+      <div class="card" style="margin-bottom: 18px;">
+        <div class="card-header">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+            <label for="trainingSelect" style="font-weight:700; font-size:0.88rem;">Treino / Sessão:</label>
+            <select id="trainingSelect" onchange="onTrainingChange()"></select>
+            <button class="small" id="btnAddTraining" onclick="addNewTraining()">+ Novo Treino</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="small" id="btnAttendance" onclick="openAttendanceModal()">✅ Presenças do Treino</button>
+            <button class="small primary" id="btnSaveTraining" onclick="saveCurrentTraining()">💾 Guardar Treino</button>
+          </div>
+        </div>
+        <div id="trainingMetaSummary" class="card-sub"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">📋 Classificação do Treino</div>
+              <div class="card-sub">Ordenação: Pontos (4 jogos) → Confronto Direto (2 jogos) → Penáltis</div>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th class="center">Pos</th>
+                  <th>Equipa</th>
+                  <th class="num">Pts Jogo</th>
+                  <th class="num">V-E-D</th>
+                  <th class="num">GM-GS</th>
+                  <th class="num">DG</th>
+                  <th class="num">Pts Geral</th>
+                </tr>
+              </thead>
+              <tbody id="trainingStandingsBody"></tbody>
+            </table>
+          </div>
+
+          <div class="tiebreak-box" id="tiebreakPanel">
+            <div class="tiebreak-title">
+              <span>⚖️ Confronto Direto (2 Jogos) & Finalíssima de Penáltis</span>
+              <span class="tag">Automático</span>
+            </div>
+            <div id="h2hDetails" style="font-size:0.82rem; margin-bottom:10px;"></div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:0.83rem;">
+              <strong>Penáltis (Finalíssima):</strong>
+              <span>Sintrense Vermelho</span>
+              <input type="number" min="0" class="pen-inp" id="penScoreA" oninput="onPenaltiesInput()" />
+              <span>–</span>
+              <input type="number" min="0" class="pen-inp" id="penScoreB" oninput="onPenaltiesInput()" />
+              <span>Sintrense Amarelo</span>
+              <button class="small" id="btnClearPens" onclick="clearPenalties()">Limpar Pens</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">⚽ Jogos do Treino (6 Jogos · 4 por Equipa)</div>
+              <div class="card-sub" id="matchesCardSub">Consulta os resultados e os autores de golos/assistências de cada jogo</div>
+            </div>
+          </div>
+          <div id="matchesList"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 18px;" id="winnerPhotoCard">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📸 Foto da Equipa Vencedora do Dia</div>
+            <div class="card-sub" id="winnerPhotoSub">Associa a foto da equipa vencedora a este treino para aparecer na Galeria de Campeões</div>
+          </div>
+          <div id="winnerPhotoActions" style="display:flex; flex-wrap:wrap; gap:8px;">
+            <label class="btn primary small" id="btnUploadWinnerPhoto">
+              📷 Carregar Foto da Vencedora
+              <input type="file" accept="image/*" style="display:none;" onchange="uploadWinnerPhoto(event)" />
+            </label>
+            <button class="small danger" id="btnRemoveWinnerPhoto" onclick="removeWinnerPhoto()">Remover Foto</button>
+          </div>
+        </div>
+        <div id="winnerPhotoPreview"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ESTATÍSTICAS INDIVIDUAIS -->
+    <section class="tab-panel" id="tab-atletas">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📊 Estatísticas Individuais dos Atletas & Treinadores</div>
+            <div class="card-sub">Presenças, % participação, % vitórias, golos, assistências e tendência de resultados (V/E/D)</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <select id="playerTeamFilter" onchange="renderPlayersStats()">
+              <option value="ALL">Todas as equipas</option>
+              <option value="Sintrense Amarelo">Sintrense Amarelo</option>
+              <option value="Sintrense Vermelho">Sintrense Vermelho</option>
+              <option value="Sintrense Verde">Sintrense Verde</option>
+            </select>
+            <button class="small primary" id="btnNewPlayer" onclick="openNewPlayerModal()">+ Novo Atleta</button>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Atleta</th>
+                <th>Equipa</th>
+                <th class="center">Função</th>
+                <th class="num">Treinos</th>
+                <th class="num">Jogos</th>
+                <th class="num">% Partic.</th>
+                <th class="num">% Vitórias</th>
+                <th class="num">Golos</th>
+                <th class="num">Assist.</th>
+                <th>Tendência</th>
+              </tr>
+            </thead>
+            <tbody id="playersStatsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EQUIPAS, TREINADORES & DRAFT -->
+    <section class="tab-panel" id="tab-equipas">
+      <div class="card" id="organizerSecurityCard" style="margin-bottom: 18px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🏆 Logo Oficial do Torneio & 🔐 Segurança do Organizador</div>
+            <div class="card-sub">Exibido no cabeçalho, nesta secção e no PNG · Modo Só Leitura protege o site quando publicado no GitHub</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <label class="btn primary small" id="btnUploadTournamentLogo">
+              🛡️ Logo do Torneio
+              <input type="file" accept="image/*" style="display:none;" onchange="uploadTournamentLogo(event)" />
+            </label>
+            <button class="small danger" id="removeTournamentLogoBtn" onclick="removeTournamentLogo()">Remover Logo</button>
+            <input type="password" id="tabPinInput" placeholder="PIN" style="width:94px; padding:5px 8px; font-size:0.76rem;" onkeydown="if(event.key==='Enter') unlockWithTabPin()" />
+            <button class="small primary" id="btnUnlockTabPin" onclick="unlockWithTabPin()">🔓 Desbloquear</button>
+            <button class="small" id="btnChangePin" onclick="changeOrganizerPin()">🔑 Alterar PIN</button>
+          </div>
+        </div>
+        <div id="tournamentLogoPreview" style="display:flex; align-items:center; gap:14px;"></div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: 18px;" id="teamsRosterCards"></div>
+
+      <!-- EDIÇÃO ESPECIAL DE NATAL: 3 TREINADORES -->
+      <div class="card" id="xmasCoachesCard" style="margin-bottom: 18px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🎄 Edição Especial de Natal — Treinadores nas Equipas</div>
+            <div class="card-sub">Treinadores inscritos na edição especial de Natal</div>
+          </div>
+          <label id="xmasEditionToggleLabel" style="display:inline-flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="xmasEditionToggle" onchange="toggleXmasEdition(this.checked)" />
+            <span>Edição Especial de Natal ativa</span>
+          </label>
+        </div>
+
+        <div id="coachAddControls" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+          <input type="text" id="coachNameInput" placeholder="Nome do treinador (ex.: Mister João)" style="min-width:220px;" />
+          <select id="coachTeamSelect">
+            <option value="Sintrense Amarelo">Sintrense Amarelo</option>
+            <option value="Sintrense Vermelho">Sintrense Vermelho</option>
+            <option value="Sintrense Verde">Sintrense Verde</option>
+          </select>
+          <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.82rem;">
+            <input type="checkbox" id="coachIsGkInput" /> GR
+          </label>
+          <button class="primary small" id="btnAddCoach" onclick="addCoachPlayer()">+ Adicionar Treinador</button>
+        </div>
+
+        <div id="coachesRosterList"></div>
+      </div>
+
+      <div class="card" id="bulkPhotosCard" style="margin-bottom: 18px;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">⚡ Carregar Todas as Fotos dos Atletas (Automático pelo Nome do Ficheiro)</div>
+            <div class="card-sub">Seleciona várias fotos de uma só vez (ex.: <code>Miguel.jpg</code>, <code>Saramago.png</code>, <code>Duarte.jpg</code>).</div>
+          </div>
+          <label class="btn primary small" id="btnBulkPhotos">
+            📁 Selecionar Várias Fotos
+            <input type="file" accept="image/*" multiple style="display:none;" onchange="handleBulkPlayerPhotos(event)" />
+          </label>
+        </div>
+        <div id="bulkPhotoReport" class="card-sub">Nenhuma importação em lote efetuada nesta sessão.</div>
+      </div>
+
+      <div class="card" id="draftImportCard">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🎲 Importar Equipas do Projeto Draft (Texto)</div>
+            <div class="card-sub">Cola aqui o resultado do sorteio / draft para atualizar rapidamente os plantéis das 3 equipas</div>
+          </div>
+          <button class="primary small" id="btnApplyDraft" onclick="importDraftText()">Aplicar Draft</button>
+        </div>
+        <textarea id="draftPasteArea" rows="6" style="width:100%;" placeholder="Exemplo:
+Sintrense Vermelho: Braz, Parracho, Saramago, Santi, Ruben, Rui, Rodrigo, Diogo
+Sintrense Amarelo: Duarte, Ruan, Teixeira, Bráulio, Pires, Antônio, Trindade, Rebocho
+Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinho, Sénica"></textarea>
+      </div>
+    </section>
+
+    <!-- TAB 5: GALERIA DE CAMPEÕES -->
+    <section class="tab-panel" id="tab-campeas">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📸 Galeria de Campeões por Treino</div>
+            <div class="card-sub">Fotografias das equipas campeãs de cada treino com a respetiva sessão</div>
+          </div>
+          <select id="championTeamFilter" onchange="renderChampionsGallery()">
+            <option value="ALL">Todas as equipas</option>
+            <option value="Sintrense Amarelo">Sintrense Amarelo</option>
+            <option value="Sintrense Vermelho">Sintrense Vermelho</option>
+            <option value="Sintrense Verde">Sintrense Verde</option>
+          </select>
+        </div>
+        <div class="grid-3" id="championsGalleryGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: GOLOS & ASSISTÊNCIAS DO JOGO -->
+  <div class="modal-backdrop" id="matchModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="matchModalTitle">Ficha do Jogo</h3>
+          <p class="card-sub" id="matchModalSub"></p>
+        </div>
+        <button class="small" onclick="closeModal('matchModal')">✕ Fechar</button>
+      </div>
+
+      <div id="matchEventAddBar" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        <select id="eventTeamSelect" onchange="populateEventPlayerSelect()"></select>
+        <select id="eventPlayerSelect"></select>
+        <select id="eventTypeSelect">
+          <option value="goal">⚽ Golo</option>
+          <option value="assist">🎯 Assistência</option>
+        </select>
+        <button class="small primary" onclick="addMatchEvent()">+ Registar</button>
+      </div>
+
+      <div id="matchEventsList"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PRESENÇAS DO TREINO -->
+  <div class="modal-backdrop" id="attendanceModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3>✅ Presenças no Treino</h3>
+          <p class="card-sub" id="attModalSub"></p>
+        </div>
+        <button class="small" onclick="closeModal('attendanceModal')">Guardar & Fechar</button>
+      </div>
+      <div class="attendance-grid" id="attendanceGrid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: GOOGLE DRIVE / EXCEL -->
+  <div class="modal-backdrop" id="driveModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3>☁️ Sincronização com Google Drive / Google Sheets & Excel</h3>
+          <p class="card-sub">Importa um ficheiro .xlsx/.csv local ou liga um link público do Google Sheets / Apps Script</p>
+        </div>
+        <button class="small" onclick="closeModal('driveModal')">✕ Fechar</button>
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:6px;">1. Importar ficheiro Excel (.xlsx / .xls / .csv)</label>
+        <input type="file" id="xlsxFileInput" accept=".xlsx,.xls,.csv" onchange="handleXlsxUpload(event)" />
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size:0.82rem; font-weight:700; margin-bottom:6px;">2. URL do Google Sheets / Apps Script (partilhado para leitura)</label>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="url" id="driveUrlInput" style="flex:1; min-width:220px;" placeholder="https://docs.google.com/spreadsheets/d/... ou .../exec" />
+          <select id="autoSyncIntervalSelect" onchange="onAutoSyncIntervalChange(this.value)">
+            <option value="0">Manual</option>
+            <option value="5">A cada 5 min</option>
+            <option value="15">A cada 15 min</option>
+            <option value="30">A cada 30 min</option>
+          </select>
+          <button class="primary small" onclick="syncFromDriveUrl(false)">Sincronizar</button>
+        </div>
+        <div class="help-box">
+          <strong>Como a importação lê as linhas:</strong> Procura linhas onde a primeira célula não vazia indique o jogo (ex.: <code>1</code> a <code>6</code> ou <code>Jogo 1</code> a <code>Jogo 6</code>) e lê os dois números de resultado seguintes (ex.: <code>5</code> e <code>0</code>). Também podes alojar o ficheiro <code>dados.xlsx</code> diretamente na raiz do repositório GitHub para carregamento automático!
+        </div>
+        <div class="import-log" id="importDiagnosticBox"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO ATLETA -->
+  <div class="modal-backdrop" id="playerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>+ Adicionar Atleta</h3>
+        <button class="small" onclick="closeModal('playerModal')">✕ Fechar</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label style="display:block; font-size:0.8rem; margin-bottom:4px;">Nome do Atleta</label>
+          <input type="text" id="newPlayerName" style="width:100%;" placeholder="Ex.: Tiago" />
+        </div>
+        <div>
+          <label style="display:block; font-size:0.8rem; margin-bottom:4px;">Equipa</label>
+          <select id="newPlayerTeam" style="width:100%;">
+            <option value="Sintrense Amarelo">Sintrense Amarelo</option>
+            <option value="Sintrense Vermelho">Sintrense Vermelho</option>
+            <option value="Sintrense Verde">Sintrense Verde</option>
+          </select>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem;">
+          <input type="checkbox" id="newPlayerIsGk" /> Guarda-Redes (GR)
+        </label>
+        <button class="primary" onclick="saveNewPlayer()">Guardar Atleta</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "champions_carreirinha_v4_state";
+    const TEAMS = ["Sintrense Amarelo", "Sintrense Vermelho", "Sintrense Verde"];
+    const TEAM_COLORS = {
+      "Sintrense Amarelo": "#eab308",
+      "Sintrense Vermelho": "#ef4444",
+      "Sintrense Verde": "#22c55e"
+    };
+
+    const DEFAULT_ORGANIZER_PIN = "301800";
+    let isOrganizerUnlocked = false;
+
+    const DEFAULT_SCHEDULE_TEMPLATE = [
+      { game: 1, team1: "Sintrense Amarelo", team2: "Sintrense Verde" },
+      { game: 2, team1: "Sintrense Verde", team2: "Sintrense Vermelho" },
+      { game: 3, team1: "Sintrense Vermelho", team2: "Sintrense Amarelo" },
+      { game: 4, team1: "Sintrense Amarelo", team2: "Sintrense Verde" },
+      { game: 5, team1: "Sintrense Verde", team2: "Sintrense Vermelho" },
+      { game: 6, team1: "Sintrense Vermelho", team2: "Sintrense Amarelo" }
+    ];
+
+    const SHEET_DATES = [
+      "10-12-26", "17-12-26", "07-01-27", "14-01-27", "21-01-27", "28-01-27",
+      "04-02-27", "11-02-27", "18-02-27", "25-02-27", "04-03-27", "11-03-27",
+      "18-03-27", "25-03-27", "01-04-27", "08-04-27", "15-04-27", "22-04-27",
+      "29-04-27", "06-05-27", "13-05-27", "20-05-27", "27-05-27",
+      "Treino 1", "Treino 2", "Treino 3", "Treino 4", "Treino 5"
+    ];
+
+    const MAX_MP3_TRACKS = 10;
+    let mp3Playlist = [];
+    let currentMp3Index = -1;
+    let mp3Muted = false;
+    let mp3Volume = 0.25;
+    let mp3ListVisible = false;
+    let autoSyncTimerId = null;
+
+    function buildDefaultState() {
+      const players = [
+        { id: "p_braz", name: "Braz", team: "Sintrense Vermelho", isGk: true, isCoach: false, photo: "" },
+        { id: "p_parracho", name: "Parracho", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_saramago", name: "Saramago", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_santi", name: "Santi", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_ruben", name: "Ruben", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_rui", name: "Rui", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_rodrigo", name: "Rodrigo", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_diogo", name: "Diogo", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+
+        { id: "p_duarte", name: "Duarte", team: "Sintrense Amarelo", isGk: true, isCoach: false, photo: "" },
+        { id: "p_ruan", name: "Ruan", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_teixeira", name: "Teixeira", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_braulio", name: "Bráulio", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_pires", name: "Pires", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_antonio", name: "António", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_trindade", name: "Trindade", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_rebocho", name: "Rebocho", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+
+        { id: "p_miguel", name: "Miguel", team: "Sintrense Verde", isGk: true, isCoach: false, photo: "" },
+        { id: "p_melo", name: "Melo", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_samir", name: "Samir", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_kerem", name: "Kerem", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_paredes", name: "Paredes", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_silvestre", name: "Silvestre", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_vale", name: "Vale", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_passarinho", name: "Passarinho", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_senica", name: "Sénica", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" }
+      ];
+
+      const trainings = SHEET_DATES.map((label, idx) => {
+        const isFirst = idx === 0;
+        const scores = isFirst
+          ? [[5, 0], [2, 3], [2, 0], [4, 0], [2, 5], [0, 2]]
+          : DEFAULT_SCHEDULE_TEMPLATE.map(() => [null, null]);
+
+        return {
+          id: "t_" + idx,
+          name: label.startsWith("Treino") ? label : `Treino ${label}`,
+          matches: DEFAULT_SCHEDULE_TEMPLATE.map((m, mIdx) => ({
+            game: m.game,
+            team1: m.team1,
+            team2: m.team2,
+            g1: scores[mIdx][0],
+            g2: scores[mIdx][1],
+            events: []
+          })),
+          penalties: isFirst ? { a: 8, b: 9 } : { a: null, b: null },
+          presentPlayerIds: isFirst ? players.map(p => p.id) : [],
+          winnerPhoto: ""
+        };
+      });
+
+      return {
+        driveUrl: "",
+        autoSyncMinutes: 5,
+        lastSync: null,
+        organizerPin: DEFAULT_ORGANIZER_PIN,
+        tournamentLogo: "",
+        xmasEdition: false,
+        selectedTrainingId: trainings[0].id,
+        activeModalMatchIdx: null,
+        teamLogos: {
+          "Sintrense Amarelo": "",
+          "Sintrense Vermelho": "",
+          "Sintrense Verde": ""
+        },
+        players,
+        trainings
+      };
+    }
+
+    function mapTeamName(name) {
+      if (!name) return name;
+      const n = String(name).trim().toLowerCase();
+      if (n === "amarela" || n === "sintrense amarelo") return "Sintrense Amarelo";
+      if (n === "verde" || n === "sintrense verde") return "Sintrense Verde";
+      if (n === "vermelha" || n === "vermelho" || n === "sintrense vermelha" || n === "sintrense vermelho") return "Sintrense Vermelho";
+      return name;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("champions_carreirinha_v3_state");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.trainings) && Array.isArray(parsed.players)) {
+            parsed.players = parsed.players.map(p => ({
+              ...p,
+              team: mapTeamName(p.team),
+              isCoach: Boolean(p.isCoach)
+            }));
+            parsed.tournamentLogo = parsed.tournamentLogo || "";
+            parsed.xmasEdition = Boolean(parsed.xmasEdition);
+            parsed.autoSyncMinutes = Number.isInteger(parsed.autoSyncMinutes) ? parsed.autoSyncMinutes : 5;
+            parsed.organizerPin = parsed.organizerPin ? String(parsed.organizerPin) : DEFAULT_ORGANIZER_PIN;
+            parsed.teamLogos = {
+              "Sintrense Amarelo": parsed.teamLogos?.["Sintrense Amarelo"] || "",
+              "Sintrense Vermelho": parsed.teamLogos?.["Sintrense Vermelho"] || "",
+              "Sintrense Verde": parsed.teamLogos?.["Sintrense Verde"] || ""
+            };
+            parsed.trainings = parsed.trainings.map(tr => ({
+              ...tr,
+              winnerPhoto: tr.winnerPhoto || "",
+              matches: (tr.matches || []).map(m => ({
+                ...m,
+                team1: mapTeamName(m.team1),
+                team2: mapTeamName(m.team2),
+                events: (m.events || []).map(ev => ({ ...ev, team: mapTeamName(ev.team) }))
+              }))
+            }));
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return buildDefaultState();
+    }
+
+    let state = loadState();
+
+    function persistState() {
+      if (!isOrganizerUnlocked) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateSyncPill("ok", `Guardado localmente · ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`);
+      } catch (e) {
+        updateSyncPill("err", "Erro ao gravar no browser");
+        showToast("Aviso: limite de armazenamento local atingido. Faz Backup JSON.");
+      }
+    }
+
+    function requireOrganizerAccess(actionLabel = "editar dados") {
+      if (isOrganizerUnlocked) return true;
+      const expectedPin = String(state.organizerPin || DEFAULT_ORGANIZER_PIN);
+      const entered = prompt(`🔒 Modo Só Leitura ativo.
+Introduz o PIN de organizador para ${actionLabel}:`);
+      if (entered === null) return false;
+      if (entered.trim() === expectedPin) {
+        isOrganizerUnlocked = true;
+        renderAll();
+        showToast("🔓 Modo Organizador desbloqueado nesta sessão.");
+        return true;
+      }
+      showToast("PIN incorreto. Mantém-se em Modo Só Leitura.");
+      return false;
+    }
+
+    function handleModeBadgeClick() {
+      if (isOrganizerUnlocked) {
+        isOrganizerUnlocked = false;
+        renderAll();
+        showToast("🔒 Bloqueado em Modo Só Leitura.");
+      } else {
+        const pinInput = document.getElementById("headerPinInput");
+        if (pinInput) {
+          pinInput.focus();
+          showToast("Escreve o PIN de organizador no campo ao lado e clica em Desbloquear.");
+        } else {
+          requireOrganizerAccess("desbloquear a edição");
+        }
+      }
+    }
+
+    function submitPinValue(rawPin) {
+      const expectedPin = String(state.organizerPin || DEFAULT_ORGANIZER_PIN);
+      const clean = String(rawPin || "").trim();
+      if (!clean) {
+        showToast("Escreve o PIN de organizador primeiro.");
+        return false;
+      }
+      if (clean === expectedPin) {
+        isOrganizerUnlocked = true;
+        const hInp = document.getElementById("headerPinInput");
+        const tInp = document.getElementById("tabPinInput");
+        if (hInp) hInp.value = "";
+        if (tInp) tInp.value = "";
+        renderAll();
+        showToast("🔓 Modo Organizador desbloqueado nesta sessão.");
+        return true;
+      }
+      showToast("PIN incorreto. Mantém-se em Modo Só Leitura.");
+      return false;
+    }
+
+    function unlockWithHeaderPin() {
+      const inp = document.getElementById("headerPinInput");
+      submitPinValue(inp ? inp.value : "");
+    }
+
+    function unlockWithTabPin() {
+      const inp = document.getElementById("tabPinInput");
+      submitPinValue(inp ? inp.value : "");
+    }
+
+    function changeOrganizerPin() {
+      if (!requireOrganizerAccess("alterar o PIN")) return;
+      const nextPin = prompt("Novo PIN de organizador (mínimo 4 caracteres):", String(state.organizerPin || DEFAULT_ORGANIZER_PIN));
+      if (!nextPin || nextPin.trim().length < 4) {
+        showToast("PIN inválido. Mantém pelo menos 4 caracteres.");
+        return;
+      }
+      state.organizerPin = nextPin.trim();
+      persistState();
+      showToast("PIN de organizador atualizado!");
+    }
+
+    function applyReadOnlyLocks() {
+      const locked = !isOrganizerUnlocked;
+      const badgeText = document.getElementById("modeBadgeText");
+      const badge = document.getElementById("modeBadge");
+      if (badgeText) badgeText.textContent = locked ? "🔒 Só Leitura" : "🔓 Organizador";
+      if (badge) {
+        badge.style.borderColor = locked ? "var(--border)" : "var(--accent)";
+        badge.style.color = locked ? "var(--muted)" : "#4ade80";
+      }
+
+      const pinBar = document.getElementById("organizerPinBar");
+      if (pinBar) pinBar.style.display = locked ? "inline-flex" : "none";
+
+      const hideInViewerIds = [
+        "btnDriveModal", "syncNowBtn", "btnExportJson", "btnRestoreJson", "btnResetAll",
+        "btnAddMp3", "btnClearMp3",
+        "geralTournamentLogoCard",
+        "btnAddTraining", "btnAttendance", "btnSaveTraining",
+        "btnClearPens", "winnerPhotoActions",
+        "btnNewPlayer",
+        "organizerSecurityCard", "xmasEditionToggleLabel", "coachAddControls",
+        "bulkPhotosCard", "draftImportCard",
+        "matchEventAddBar"
+      ];
+
+      hideInViewerIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (locked) {
+          el.style.display = "none";
+        } else {
+          el.style.display = el.dataset.origDisplay || "";
+        }
+      });
+
+      const mp3Bar = document.getElementById("mp3BarSection");
+      if (mp3Bar) {
+        mp3Bar.style.display = (locked && mp3Playlist.length === 0) ? "none" : "block";
+      }
+
+      const xmasCard = document.getElementById("xmasCoachesCard");
+      if (xmasCard) {
+        const hasCoaches = state.players.some(p => p.isCoach);
+        xmasCard.style.display = (locked && (!state.xmasEdition || !hasCoaches)) ? "none" : "block";
+      }
+
+      const tr = getCurrentTraining();
+      const winnerCard = document.getElementById("winnerPhotoCard");
+      if (winnerCard && tr) {
+        winnerCard.style.display = (locked && !tr.winnerPhoto) ? "none" : "block";
+      }
+
+      document.querySelectorAll("input.score-inp, input.pen-inp").forEach(inp => {
+        inp.disabled = locked;
+      });
+
+      document.querySelectorAll(".team-logo-bar, #teamsRosterCards button, #teamsRosterCards label, #coachesRosterList button, #coachesRosterList label, #mp3TracksBox button.danger, #matchEventsList button.danger").forEach(ctrl => {
+        ctrl.style.display = locked ? "none" : "";
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabName}`));
+      renderAll();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", e => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+      }
+    });
+
+    // ================= CARREGAMENTO AUTOMÁTICO DO REPOSITÓRIO (GITHUB) =================
+    async function loadRepoMp3Playlist() {
+      try {
+        const resp = await fetch("./audio/playlist.json", { cache: "no-store" });
+        if (resp.ok) {
+          const items = await resp.json();
+          if (Array.isArray(items) && items.length) {
+            const repoTracks = items
+              .slice(0, MAX_MP3_TRACKS)
+              .filter(it => it && typeof it.file === "string" && it.file.trim())
+              .map((it, idx) => ({
+                id: "repo_mp3_" + idx,
+                name: String(it.name || it.file.split("/").pop().replace(/\.mp3$/i, "")),
+                url: it.file.trim(),
+                fromRepo: true
+              }));
+
+            if (repoTracks.length) {
+              mp3Playlist = repoTracks;
+              currentMp3Index = 0;
+              const audio = getMp3AudioElement();
+              if (audio) {
+                audio.src = repoTracks[0].url;
+                audio.load();
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      renderMp3Bar();
+    }
+
+    async function loadRepoMediaManifest() {
+      try {
+        const resp = await fetch("./img/media.json", { cache: "no-store" });
+        if (!resp.ok) return;
+        const media = await resp.json();
+        if (!media || typeof media !== "object") return;
+
+        if (media.tournamentLogo && !state.tournamentLogo) {
+          state.tournamentLogo = String(media.tournamentLogo);
+        }
+
+        if (media.teamLogos && typeof media.teamLogos === "object") {
+          state.teamLogos = state.teamLogos || {};
+          Object.entries(media.teamLogos).forEach(([rawTeam, url]) => {
+            const team = mapTeamName(rawTeam);
+            if (url && !state.teamLogos[team]) {
+              state.teamLogos[team] = String(url);
+            }
+          });
+        }
+
+        if (media.playerPhotos && typeof media.playerPhotos === "object") {
+          const byNormName = new Map();
+          Object.entries(media.playerPhotos).forEach(([k, v]) => {
+            if (v) byNormName.set(normalizePhotoName(k), String(v));
+          });
+
+          state.players.forEach(p => {
+            if (p.photo) return;
+            const normP = normalizePhotoName(p.name);
+            if (byNormName.has(normP)) {
+              p.photo = byNormName.get(normP);
+            }
+          });
+        }
+
+        if (media.winnerPhotos && typeof media.winnerPhotos === "object") {
+          Object.entries(media.winnerPhotos).forEach(([trKey, url]) => {
+            if (!url) return;
+            const normKey = trKey.trim().toLowerCase();
+            const tr = state.trainings.find(t =>
+              t.name.toLowerCase() === normKey ||
+              t.name.toLowerCase() === `treino ${normKey}` ||
+              normKey === t.name.toLowerCase().replace(/^treino\s+/i, "")
+            );
+            if (tr && !tr.winnerPhoto) {
+              tr.winnerPhoto = String(url);
+            }
+          });
+        }
+
+        renderAll();
+      } catch (e) {}
+    }
+
+    async function loadRepoWorkbook() {
+      const candidates = ["./dados.xlsx", "./champions.xlsx", "./resultados.xlsx"];
+      for (const path of candidates) {
+        try {
+          const resp = await fetch(path, { cache: "no-store" });
+          if (!resp.ok) continue;
+          const buf = await resp.arrayBuffer();
+          if (typeof XLSX !== "undefined") {
+            const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+            parseWorkbookToState(wb, true);
+            return true;
+          }
+        } catch (e) {}
+      }
+      return false;
+    }
+
+    // ================= LEITOR MP3 EM LOOP (ATÉ 10 FICHEIROS) =================
+    function getMp3AudioElement() {
+      const audio = document.getElementById("mp3AudioPlayer");
+      if (audio) {
+        audio.volume = mp3Volume;
+        audio.muted = mp3Muted;
+      }
+      return audio;
+    }
+
+    function handleMp3FilesUpload(event) {
+      if (!requireOrganizerAccess("adicionar ficheiros MP3")) {
+        event.target.value = "";
+        return;
+      }
+      const files = Array.from(event.target.files || []).filter(f =>
+        f.type === "audio/mpeg" || f.type === "audio/mp3" || /\.mp3$/i.test(f.name)
+      );
+      if (!files.length) {
+        showToast("Seleciona ficheiros de áudio .mp3 válidos.");
+        event.target.value = "";
+        return;
+      }
+
+      const availableSlots = MAX_MP3_TRACKS - mp3Playlist.length;
+      if (availableSlots <= 0) {
+        showToast(`Limite máximo de ${MAX_MP3_TRACKS} ficheiros MP3 atingido.`);
+        event.target.value = "";
+        return;
+      }
+
+      const selected = files.slice(0, availableSlots);
+      const wasEmpty = mp3Playlist.length === 0;
+      selected.forEach(file => {
+        mp3Playlist.push({
+          id: "mp3_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+          name: file.name.replace(/\.mp3$/i, ""),
+          url: URL.createObjectURL(file)
+        });
+      });
+
+      if (wasEmpty && mp3Playlist.length > 0) {
+        currentMp3Index = 0;
+        playMp3AtIndex(0, true);
+      } else {
+        renderMp3Bar();
+      }
+
+      if (files.length > availableSlots) {
+        showToast(`Adicionados ${selected.length} MP3 (limite de ${MAX_MP3_TRACKS} faixas).`);
+      } else {
+        showToast(`Adicionados ${selected.length} ficheiro(s) MP3 em loop.`);
+      }
+      event.target.value = "";
+    }
+
+    function playMp3AtIndex(index, autoPlay = true) {
+      const audio = getMp3AudioElement();
+      if (!audio || !mp3Playlist[index]) return;
+      currentMp3Index = index;
+      audio.src = mp3Playlist[index].url;
+      audio.load();
+      renderMp3Bar();
+      if (autoPlay) {
+        audio.play().catch(() => {
+          showToast("Clica em 'Reproduzir' para iniciar o som ambiente.");
+          renderMp3Bar();
+        });
+      }
+    }
+
+    function handleMp3Ended() {
+      if (!mp3Playlist.length) return;
+      const nextIdx = (currentMp3Index + 1) % mp3Playlist.length;
+      playMp3AtIndex(nextIdx, true);
+    }
+
+    function toggleMp3Playback() {
+      const audio = getMp3AudioElement();
+      if (!audio) return;
+      if (!mp3Playlist.length) {
+        showToast("Adiciona pelo menos 1 ficheiro MP3 primeiro.");
+        return;
+      }
+      if (currentMp3Index < 0) currentMp3Index = 0;
+      if (!audio.src) {
+        playMp3AtIndex(currentMp3Index, true);
+        return;
+      }
+      if (audio.paused) {
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+      renderMp3Bar();
+    }
+
+    function toggleMp3Mute() {
+      mp3Muted = !mp3Muted;
+      const audio = getMp3AudioElement();
+      if (audio) audio.muted = mp3Muted;
+      renderMp3Bar();
+    }
+
+    function onMp3VolumeChange(val) {
+      const pct = Math.max(0, Math.min(100, parseInt(val, 10) || 0));
+      mp3Volume = pct / 100;
+      if (pct > 0 && mp3Muted) mp3Muted = false;
+      const audio = getMp3AudioElement();
+      if (audio) {
+        audio.volume = mp3Volume;
+        audio.muted = mp3Muted;
+      }
+      renderMp3Bar();
+    }
+
+    function toggleMp3ListBox() {
+      mp3ListVisible = !mp3ListVisible;
+      renderMp3Bar();
+    }
+
+    function removeMp3AtIndex(idx) {
+      if (!requireOrganizerAccess("remover ficheiros MP3")) return;
+      const removed = mp3Playlist[idx];
+      if (!removed) return;
+      if (removed.url && !removed.fromRepo) URL.revokeObjectURL(removed.url);
+      mp3Playlist.splice(idx, 1);
+
+      const audio = getMp3AudioElement();
+      if (!mp3Playlist.length) {
+        currentMp3Index = -1;
+        if (audio) {
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+        }
+      } else if (idx < currentMp3Index) {
+        currentMp3Index = Math.max(0, currentMp3Index - 1);
+      } else if (idx === currentMp3Index) {
+        currentMp3Index = currentMp3Index % mp3Playlist.length;
+        const wasPlaying = audio && !audio.paused;
+        playMp3AtIndex(currentMp3Index, wasPlaying);
+      }
+      renderMp3Bar();
+      showToast("Faixa MP3 removida.");
+    }
+
+    function clearMp3Playlist() {
+      if (!requireOrganizerAccess("limpar a lista de MP3")) return;
+      mp3Playlist.forEach(item => {
+        if (item.url && !item.fromRepo) URL.revokeObjectURL(item.url);
+      });
+      mp3Playlist = [];
+      currentMp3Index = -1;
+      const audio = getMp3AudioElement();
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+      renderMp3Bar();
+      showToast("Lista de MP3 limpa.");
+    }
+
+    function renderMp3Bar() {
+      const audio = getMp3AudioElement();
+      const labelEl = document.getElementById("mp3CurrentLabel");
+      const countEl = document.getElementById("mp3CountTag");
+      const playBtn = document.getElementById("toggleMp3PlayBtn");
+      const muteBtn = document.getElementById("toggleMp3MuteBtn");
+      const sliderEl = document.getElementById("mp3VolumeSlider");
+      const listBox = document.getElementById("mp3TracksBox");
+
+      if (countEl) countEl.textContent = `${mp3Playlist.length} / ${MAX_MP3_TRACKS}`;
+      if (sliderEl) sliderEl.value = String(Math.round(mp3Volume * 100));
+
+      if (labelEl) {
+        if (!mp3Playlist.length) {
+          labelEl.textContent = "Sem ficheiros MP3 carregados (até 10 em loop)";
+          labelEl.className = "muted";
+        } else {
+          const track = mp3Playlist[currentMp3Index] || mp3Playlist[0];
+          const stateTxt = audio && !audio.paused ? "A tocar em loop" : "Pronto a reproduzir";
+          labelEl.textContent = `${track.name} (${stateTxt})`;
+          labelEl.className = "";
+        }
+      }
+
+      if (playBtn) {
+        const isPlaying = Boolean(audio && audio.src && !audio.paused);
+        playBtn.textContent = isPlaying ? "⏸️ Pausar" : "▶️ Reproduzir";
+      }
+
+      if (muteBtn) {
+        muteBtn.textContent = mp3Muted || mp3Volume === 0 ? "🔇 Sem Som" : "🔊 Som";
+      }
+
+      if (listBox) {
+        listBox.style.display = mp3ListVisible ? "grid" : "none";
+        if (!mp3Playlist.length) {
+          listBox.innerHTML = `<div class="card-sub">Nenhuma faixa adicionada. Usa <strong>+ Adicionar MP3</strong> para carregar até 10 ficheiros.</div>`;
+        } else {
+          listBox.innerHTML = mp3Playlist.map((tr, i) => `
+            <div class="mp3-track-item ${i === currentMp3Index ? "active" : ""}">
+              <button class="small" style="flex:1; justify-content:flex-start; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" onclick="playMp3AtIndex(${i}, true)">
+                ${i === currentMp3Index ? "▶" : (i + 1) + "."} ${tr.name}
+              </button>
+              <button class="small danger" onclick="removeMp3AtIndex(${i})" title="Remover faixa">✕</button>
+            </div>
+          `).join("");
+        }
+      }
+      applyReadOnlyLocks();
+    }
+
+    // ================= REGRAS DE TORNEIO & ESTATÍSTICAS =================
+    function isValidScore(g1, g2) {
+      return Number.isInteger(g1) && Number.isInteger(g2) && g1 >= 0 && g2 >= 0;
+    }
+
+    function getHeadToHeadCombined(training, teamA, teamB) {
+      let gfA = 0, gfB = 0, gamesCount = 0;
+      training.matches.forEach(m => {
+        if (!isValidScore(m.g1, m.g2)) return;
+        if (m.team1 === teamA && m.team2 === teamB) {
+          gfA += m.g1; gfB += m.g2; gamesCount++;
+        } else if (m.team1 === teamB && m.team2 === teamA) {
+          gfA += m.g2; gfB += m.g1; gamesCount++;
+        }
+      });
+      return { gfA, gfB, gamesCount };
+    }
+
+    function computeTrainingStandings(training) {
+      const base = {};
+      TEAMS.forEach(t => {
+        base[t] = { team: t, pts: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, dg: 0, p: 0, rankPts: 0, pos: 0 };
+      });
+
+      let validMatches = 0;
+      training.matches.forEach(m => {
+        if (!isValidScore(m.g1, m.g2)) return;
+        validMatches++;
+        const a = base[m.team1];
+        const b = base[m.team2];
+        a.p++; b.p++;
+        a.gf += m.g1; a.ga += m.g2;
+        b.gf += m.g2; b.ga += m.g1;
+
+        if (m.g1 > m.g2) {
+          a.pts += 3; a.w++; b.l++;
+        } else if (m.g1 < m.g2) {
+          b.pts += 3; b.w++; a.l++;
+        } else {
+          a.pts += 1; b.pts += 1; a.d++; b.d++;
+        }
+      });
+
+      TEAMS.forEach(t => {
+        base[t].dg = base[t].gf - base[t].ga;
+      });
+
+      const isComplete = validMatches === 6;
+
+      const sorted = TEAMS.map(t => base[t]).sort((x, y) => {
+        if (y.pts !== x.pts) return y.pts - x.pts;
+
+        const h2h = getHeadToHeadCombined(training, x.team, y.team);
+        if (h2h.gfA !== h2h.gfB) return h2h.gfB - h2h.gfA;
+
+        const penA = Number.isInteger(training.penalties?.a) ? training.penalties.a : null;
+        const penB = Number.isInteger(training.penalties?.b) ? training.penalties.b : null;
+        if (penA !== null && penB !== null && penA !== penB) {
+          const pensForX = x.team === "Sintrense Vermelho" ? penA : (x.team === "Sintrense Amarelo" ? penB : 0);
+          const pensForY = y.team === "Sintrense Vermelho" ? penA : (y.team === "Sintrense Amarelo" ? penB : 0);
+          if (pensForX !== pensForY) return pensForY - pensForX;
+        }
+
+        if (y.dg !== x.dg) return y.dg - x.dg;
+        if (y.gf !== x.gf) return y.gf - x.gf;
+        return x.team.localeCompare(y.team);
+      });
+
+      sorted.forEach((row, idx) => {
+        row.pos = idx + 1;
+        row.rankPts = isComplete ? (4 - (idx + 1)) : 0;
+      });
+
+      return { rows: sorted, isComplete, validMatches };
+    }
+
+    function computeGeneralStandings() {
+      const summary = {};
+      TEAMS.forEach(t => {
+        summary[t] = { team: t, pts: 0, trainings: 0, firsts: 0, dgAccum: 0, gmAccum: 0 };
+      });
+
+      let completedCount = 0;
+
+      state.trainings.forEach(tr => {
+        const res = computeTrainingStandings(tr);
+        if (!res.isComplete) return;
+        completedCount++;
+
+        res.rows.forEach(r => {
+          const s = summary[r.team];
+          s.pts += r.rankPts;
+          s.trainings += 1;
+          if (r.pos === 1) s.firsts += 1;
+          s.dgAccum += r.dg;
+          s.gmAccum += r.gf;
+        });
+      });
+
+      const list = TEAMS.map(t => summary[t]).sort((a, b) => {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        if (b.dgAccum !== a.dgAccum) return b.dgAccum - a.dgAccum;
+        if (b.gmAccum !== a.gmAccum) return b.gmAccum - a.gmAccum;
+        return a.team.localeCompare(b.team);
+      });
+
+      return { list, completedCount };
+    }
+
+    function computePlayerStats() {
+      const statsMap = {};
+      state.players.forEach(p => {
+        statsMap[p.id] = {
+          player: p,
+          trainingsAttended: 0,
+          matchesPlayed: 0,
+          wins: 0,
+          draws: 0,
+          losses: 0,
+          goals: 0,
+          assists: 0,
+          goalsConcededGk: 0,
+          cleanSheetsGk: 0,
+          form: []
+        };
+      });
+
+      let totalCompletedTrainings = 0;
+
+      state.trainings.forEach(tr => {
+        const presentSet = new Set(tr.presentPlayerIds || []);
+        const res = computeTrainingStandings(tr);
+        if (res.isComplete) totalCompletedTrainings++;
+
+        presentSet.forEach(pid => {
+          if (statsMap[pid]) statsMap[pid].trainingsAttended++;
+        });
+
+        tr.matches.forEach(m => {
+          if (!isValidScore(m.g1, m.g2)) return;
+
+          const resultT1 = m.g1 > m.g2 ? "V" : (m.g1 < m.g2 ? "D" : "E");
+          const resultT2 = m.g2 > m.g1 ? "V" : (m.g2 < m.g1 ? "D" : "E");
+
+          state.players.forEach(p => {
+            if (!presentSet.has(p.id)) return;
+            if (p.team === m.team1 || p.team === m.team2) {
+              const st = statsMap[p.id];
+              const isT1 = p.team === m.team1;
+              const outcome = isT1 ? resultT1 : resultT2;
+              const conceded = isT1 ? m.g2 : m.g1;
+
+              st.matchesPlayed++;
+              if (outcome === "V") st.wins++;
+              else if (outcome === "E") st.draws++;
+              else st.losses++;
+              st.form.push(outcome);
+
+              if (p.isGk) {
+                st.goalsConcededGk += conceded;
+                if (conceded === 0) st.cleanSheetsGk++;
+              }
+            }
+          });
+
+          (m.events || []).forEach(ev => {
+            if (!statsMap[ev.playerId]) return;
+            if (ev.type === "goal") statsMap[ev.playerId].goals++;
+            if (ev.type === "assist") statsMap[ev.playerId].assists++;
+          });
+        });
+      });
+
+      const list = Object.values(statsMap).map(item => {
+        const partPct = totalCompletedTrainings > 0
+          ? Math.min(100, Math.round((item.trainingsAttended / totalCompletedTrainings) * 100))
+          : (item.trainingsAttended > 0 ? 100 : 0);
+        const winPct = item.matchesPlayed > 0
+          ? Math.round((item.wins / item.matchesPlayed) * 100)
+          : 0;
+        const gkAvg = item.matchesPlayed > 0
+          ? (item.goalsConcededGk / item.matchesPlayed)
+          : null;
+
+        return {
+          ...item,
+          partPct,
+          winPct,
+          gkAvg,
+          recentForm: item.form.slice(-5)
+        };
+      });
+
+      return { list, totalCompletedTrainings };
+    }
+
+    // ================= LOGOS, TREINADORES & FOTOS =================
+    function renderTournamentBranding() {
+      const headerBadge = document.getElementById("headerTournamentLogo");
+      const headerTitle = document.getElementById("headerTournamentTitle");
+      const preview = document.getElementById("tournamentLogoPreview");
+      const geralStatus = document.getElementById("geralTournamentLogoStatus");
+
+      if (headerBadge) {
+        headerBadge.innerHTML = state.tournamentLogo
+          ? `<img src="${state.tournamentLogo}" alt="Logo do Torneio" />`
+          : "⚽";
+      }
+      if (headerTitle) {
+        headerTitle.innerHTML = state.xmasEdition
+          ? `Champions da Carreirinha <span class="tag tag-xmas">🎄 Edição de Natal</span>`
+          : "Champions da Carreirinha";
+      }
+      if (geralStatus) {
+        geralStatus.textContent = state.tournamentLogo
+          ? "Logotipo oficial carregado e ativo"
+          : "Sem logotipo carregado (usa o ícone padrão ⚽)";
+      }
+      if (preview) {
+        preview.innerHTML = state.tournamentLogo
+          ? `<img src="${state.tournamentLogo}" alt="Logo Oficial" style="width:74px; height:74px; border-radius:14px; object-fit:cover; border:1px solid var(--border-strong);" />
+             <div>
+               <div style="font-weight:700;">Logo Oficial Ativo</div>
+               <div class="card-sub">Exibido no cabeçalho, na secção de equipas e na imagem PNG.</div>
+             </div>`
+          : `<div class="card-sub">Sem logo do torneio carregado (usa o ícone padrão ⚽).</div>`;
+      }
+    }
+
+    function uploadTournamentLogo(event) {
+      if (!requireOrganizerAccess("alterar o logo do torneio")) {
+        event.target.value = "";
+        return;
+      }
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const size = 140;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
+          state.tournamentLogo = canvas.toDataURL("image/png");
+          persistState();
+          renderAll();
+          showToast("Logo oficial do torneio atualizado!");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    function removeTournamentLogo() {
+      if (!requireOrganizerAccess("remover o logo do torneio")) return;
+      state.tournamentLogo = "";
+      persistState();
+      renderAll();
+      showToast("Logo do torneio removido.");
+    }
+
+    function uploadTeamLogo(teamName, event) {
+      if (!requireOrganizerAccess("alterar o logo da equipa")) {
+        event.target.value = "";
+        return;
+      }
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const size = 96;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
+          state.teamLogos = state.teamLogos || {};
+          state.teamLogos[teamName] = canvas.toDataURL("image/png");
+          persistState();
+          renderAll();
+          showToast(`Logo atualizado para ${teamName}`);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    function removeTeamLogo(teamName) {
+      if (!requireOrganizerAccess("remover o logo da equipa")) return;
+      if (!state.teamLogos) return;
+      state.teamLogos[teamName] = "";
+      persistState();
+      renderAll();
+      showToast(`Logo removido para ${teamName}`);
+    }
+
+    function toggleXmasEdition(checked) {
+      if (!requireOrganizerAccess("alterar a Edição Especial de Natal")) {
+        const cb = document.getElementById("xmasEditionToggle");
+        if (cb) cb.checked = Boolean(state.xmasEdition);
+        return;
+      }
+      state.xmasEdition = Boolean(checked);
+      persistState();
+      renderAll();
+      showToast(state.xmasEdition ? "🎄 Edição Especial de Natal ativada!" : "Edição normal do torneio ativa.");
+    }
+
+    function addCoachPlayer() {
+      if (!requireOrganizerAccess("adicionar treinadores")) return;
+      const nameInput = document.getElementById("coachNameInput");
+      const teamSelect = document.getElementById("coachTeamSelect");
+      const gkInput = document.getElementById("coachIsGkInput");
+      const name = (nameInput?.value || "").trim();
+      const team = teamSelect?.value || TEAMS[0];
+      const isGk = Boolean(gkInput?.checked);
+
+      if (!name) {
+        showToast("Indica o nome do treinador.");
+        return;
+      }
+
+      const currentCoaches = state.players.filter(p => p.isCoach);
+      if (currentCoaches.length >= 3) {
+        showToast("Limite de 3 treinadores atingido (1 por equipa). Remove um para adicionar outro.");
+        return;
+      }
+
+      state.players.push({
+        id: "p_coach_" + Date.now(),
+        name,
+        team,
+        isGk,
+        isCoach: true,
+        photo: ""
+      });
+
+      nameInput.value = "";
+      if (gkInput) gkInput.checked = false;
+      persistState();
+      renderAll();
+      showToast(`Treinador ${name} adicionado à equipa ${team}!`);
+    }
+
+    function renderCoachesSection() {
+      const toggleEl = document.getElementById("xmasEditionToggle");
+      const listEl = document.getElementById("coachesRosterList");
+      if (toggleEl) toggleEl.checked = Boolean(state.xmasEdition);
+      if (!listEl) return;
+
+      const coaches = state.players.filter(p => p.isCoach);
+      if (!coaches.length) {
+        listEl.innerHTML = `<div class="card-sub">Nenhum treinador adicionado ainda (máx. 3 treinadores para a edição de Natal).</div>`;
+        return;
+      }
+
+      listEl.innerHTML = coaches.map(c => {
+        const initials = c.name.split(" ").map(s => s[0]).join("").slice(0, 2).toUpperCase();
+        const avatarHtml = c.photo
+          ? `<img class="avatar" src="${c.photo}" alt="${c.name}" />`
+          : `<span class="avatar">${initials}</span>`;
+        return `
+          <div class="att-player">
+            <div class="player-cell">
+              ${avatarHtml}
+              <div>
+                <div style="font-size:0.84rem; font-weight:700;">${c.name} <span class="tag tag-xmas">Treinador</span> ${c.isGk ? '<span class="tag">GR</span>' : ''}</div>
+                <div class="card-sub">${teamBadgeHtml(c.team)}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <label class="btn small" title="Carregar foto">
+                📷
+                <input type="file" accept="image/*" style="display:none;" onchange="uploadPlayerPhoto('${c.id}', event)" />
+              </label>
+              <button class="small danger" onclick="removePlayer('${c.id}')" title="Remover treinador">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function normalizePhotoName(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/\.[a-z0-9]+$/i, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    function handleBulkPlayerPhotos(event) {
+      if (!requireOrganizerAccess("carregar fotos dos atletas")) {
+        event.target.value = "";
+        return;
+      }
+      const files = Array.from(event.target.files || []);
+      if (!files.length) return;
+
+      let matchedCount = 0;
+      const unmatched = [];
+      const matchedNames = [];
+
+      const promises = files.map(file => new Promise(resolve => {
+        const normFile = normalizePhotoName(file.name);
+        const player = state.players.find(p => {
+          const normPlayer = normalizePhotoName(p.name);
+          return normFile === normPlayer || normFile.includes(normPlayer) || normPlayer.includes(normFile);
+        });
+
+        if (!player) {
+          unmatched.push(file.name);
+          resolve();
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const size = 120;
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
+            player.photo = canvas.toDataURL("image/jpeg", 0.82);
+            matchedCount++;
+            matchedNames.push(`${file.name} → ${player.name}`);
+            resolve();
+          };
+          img.onerror = () => { unmatched.push(file.name); resolve(); };
+          img.src = e.target.result;
+        };
+        reader.onerror = () => { unmatched.push(file.name); resolve(); };
+        reader.readAsDataURL(file);
+      }));
+
+      Promise.all(promises).then(() => {
+        persistState();
+        renderAll();
+        const reportEl = document.getElementById("bulkPhotoReport");
+        if (reportEl) {
+          reportEl.innerHTML =
+            `<strong>${matchedCount}</strong> foto(s) atribuída(s)` +
+            (matchedNames.length ? `: ${matchedNames.join(", ")}` : "") +
+            (unmatched.length ? `<br><span class="muted">Sem correspondência: ${unmatched.join(", ")}</span>` : "");
+        }
+        showToast(`${matchedCount} foto(s) atribuída(s)!`);
+        event.target.value = "";
+      });
+    }
+
+    function getTrainingWinner(tr) {
+      const res = computeTrainingStandings(tr);
+      if (!res.isComplete || !res.rows.length) return null;
+      return res.rows[0].team;
+    }
+
+    function uploadWinnerPhoto(event) {
+      if (!requireOrganizerAccess("carregar foto da vencedora")) {
+        event.target.value = "";
+        return;
+      }
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const tr = getCurrentTraining();
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 1000;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          tr.winnerPhoto = canvas.toDataURL("image/jpeg", 0.84);
+          persistState();
+          renderAll();
+          showToast(`Foto da equipa vencedora guardada em ${tr.name}!`);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    function removeWinnerPhoto() {
+      if (!requireOrganizerAccess("remover foto da vencedora")) return;
+      const tr = getCurrentTraining();
+      tr.winnerPhoto = "";
+      persistState();
+      renderAll();
+      showToast("Foto da equipa vencedora removida.");
+    }
+
+    function renderChampionsGallery() {
+      const grid = document.getElementById("championsGalleryGrid");
+      if (!grid) return;
+      const filterTeam = document.getElementById("championTeamFilter")?.value || "ALL";
+
+      const items = state.trainings
+        .map(tr => ({ training: tr, winner: getTrainingWinner(tr) }))
+        .filter(item => item.training.winnerPhoto && (filterTeam === "ALL" || item.winner === filterTeam));
+
+      if (!items.length) {
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1;"><p class="card-sub">Ainda não existem fotos de equipas campeãs carregadas. Vai à aba <strong>Treinos & Jogos</strong> e carrega a foto da equipa vencedora.</p></div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map(({ training, winner }) => `
+        <div class="card" style="padding:12px;">
+          <img src="${training.winnerPhoto}" alt="Campeões - ${training.name}" style="width:100%; height:220px; object-fit:cover; border-radius:10px; margin-bottom:10px; border:1px solid var(--border);" />
+          <div style="font-weight:800; font-size:0.92rem;">${training.name}</div>
+          <div class="card-sub">Equipa campeã: ${winner ? teamBadgeHtml(winner) : '<span class="muted">Treino em curso</span>'}</div>
+        </div>
+      `).join("");
+    }
+
+    function teamBadgeHtml(team) {
+      const logo = state.teamLogos?.[team];
+      const visual = logo
+        ? `<img class="team-logo-img" src="${logo}" alt="${team}" />`
+        : `<span class="team-dot" style="background:${TEAM_COLORS[team] || '#94a3b8'}"></span>`;
+      return `<span class="team-badge">${visual}${team}</span>`;
+    }
+
+    function playerAvatarHtml(player) {
+      const initials = player.name.split(" ").map(s => s[0]).join("").slice(0, 2).toUpperCase();
+      return player.photo
+        ? `<img class="avatar" src="${player.photo}" alt="${player.name}" />`
+        : `<span class="avatar">${initials}</span>`;
+    }
+
+    function renderAll() {
+      renderTournamentBranding();
+      renderMp3Bar();
+      renderGeral();
+      renderTrainingTab();
+      renderPlayersStats();
+      renderTeamsRoster();
+      renderCoachesSection();
+      renderChampionsGallery();
+      applyReadOnlyLocks();
+    }
+
+    function renderGeral() {
+      const { list, completedCount } = computeGeneralStandings();
+      const { list: pStats } = computePlayerStats();
+
+      document.getElementById("completedTrainingsBadge").textContent =
+        `${completedCount} treino${completedCount === 1 ? "" : "s"} concluído${completedCount === 1 ? "" : "s"}`;
+
+      const leader = list[0];
+      const leaderColor = TEAM_COLORS[leader.team] || "var(--text)";
+      const topScorer = [...pStats].sort((a, b) => b.goals - a.goals || b.assists - a.assists)[0];
+      const topAssist = [...pStats].sort((a, b) => b.assists - a.assists || b.goals - a.goals)[0];
+      const gks = pStats.filter(x => x.player.isGk && x.matchesPlayed > 0).sort((a, b) => a.gkAvg - b.gkAvg);
+      const bestGk = gks[0];
+
+      document.getElementById("geralKpis").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Líder da Geral</div>
+          <div class="kpi-value" style="color:${leaderColor};">${leader.team}</div>
+          <div class="kpi-meta">${leader.pts} pts · ${leader.firsts} vitórias de treino</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Melhor Marcador</div>
+          <div class="kpi-value">${topScorer && topScorer.goals > 0 ? topScorer.player.name : "—"}</div>
+          <div class="kpi-meta">${topScorer ? topScorer.goals : 0} golos registados</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Mais Assistências</div>
+          <div class="kpi-value">${topAssist && topAssist.assists > 0 ? topAssist.player.name : "—"}</div>
+          <div class="kpi-meta">${topAssist ? topAssist.assists : 0} assistências</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">GR Menos Batido</div>
+          <div class="kpi-value">${bestGk ? bestGk.player.name : "—"}</div>
+          <div class="kpi-meta">${bestGk ? `${bestGk.gkAvg.toFixed(2)} GS/jogo (${bestGk.cleanSheetsGk} CS)` : "Sem jogos registados"}</div>
+        </div>
+      `;
+
+      document.getElementById("geralTableBody").innerHTML = list.map((r, i) => `
+        <tr>
+          <td class="center"><span class="pos-pill pos-${i + 1}">${i + 1}</span></td>
+          <td>${teamBadgeHtml(r.team)}</td>
+          <td class="num"><strong>${r.pts}</strong></td>
+          <td class="num">${r.trainings}</td>
+          <td class="num">${r.firsts}</td>
+          <td class="num">${r.dgAccum > 0 ? "+" + r.dgAccum : r.dgAccum}</td>
+          <td class="num">${r.gmAccum}</td>
+        </tr>
+      `).join("");
+
+      const allGks = pStats.filter(x => x.player.isGk).sort((a, b) => {
+        if (a.matchesPlayed === 0 && b.matchesPlayed === 0) return 0;
+        if (a.matchesPlayed === 0) return 1;
+        if (b.matchesPlayed === 0) return -1;
+        return a.gkAvg - b.gkAvg;
+      });
+
+      document.getElementById("gkTableBody").innerHTML = allGks.map(g => `
+        <tr>
+          <td>
+            <div class="player-cell">
+              ${playerAvatarHtml(g.player)}
+              <strong>${g.player.name}</strong>
+            </div>
+          </td>
+          <td>${teamBadgeHtml(g.player.team)}</td>
+          <td class="num">${g.matchesPlayed}</td>
+          <td class="num">${g.goalsConcededGk}</td>
+          <td class="num"><strong>${g.matchesPlayed > 0 ? g.gkAvg.toFixed(2) : "—"}</strong></td>
+          <td class="num">${g.cleanSheetsGk}</td>
+        </tr>
+      `).join("");
+
+      const scorersSorted = [...pStats].sort((a, b) => b.goals - a.goals || b.assists - a.assists).slice(0, 6);
+      document.getElementById("topScorersList").innerHTML = scorersSorted.map((s, idx) => `
+        <div class="event-item">
+          <div class="player-cell">
+            <span class="pos-pill pos-${idx + 1}">${idx + 1}</span>
+            ${playerAvatarHtml(s.player)}
+            <div>
+              <div><strong>${s.player.name}</strong> <span class="muted">(${s.player.team})</span></div>
+              <div class="card-sub">${s.matchesPlayed} jogos · ${s.winPct}% vitórias</div>
+            </div>
+          </div>
+          <div><strong>⚽ ${s.goals}</strong></div>
+        </div>
+      `).join("");
+
+      const assistsSorted = [...pStats].sort((a, b) => b.assists - a.assists || b.goals - a.goals).slice(0, 6);
+      document.getElementById("topAssistsList").innerHTML = assistsSorted.map((s, idx) => `
+        <div class="event-item">
+          <div class="player-cell">
+            <span class="pos-pill pos-${idx + 1}">${idx + 1}</span>
+            ${playerAvatarHtml(s.player)}
+            <div>
+              <div><strong>${s.player.name}</strong> <span class="muted">(${s.player.team})</span></div>
+              <div class="card-sub">${s.matchesPlayed} jogos · ${s.goals} golos</div>
+            </div>
+          </div>
+          <div><strong>🎯 ${s.assists}</strong></div>
+        </div>
+      `).join("");
+    }
+
+    function getCurrentTraining() {
+      return state.trainings.find(t => t.id === state.selectedTrainingId) || state.trainings[0];
+    }
+
+    function renderTrainingTab() {
+      const sel = document.getElementById("trainingSelect");
+      sel.innerHTML = state.trainings.map(t => {
+        const res = computeTrainingStandings(t);
+        const statusTag = res.isComplete ? "✓" : `${res.validMatches}/6`;
+        return `<option value="${t.id}" ${t.id === state.selectedTrainingId ? "selected" : ""}>${t.name} [${statusTag}]</option>`;
+      }).join("");
+
+      const tr = getCurrentTraining();
+      const res = computeTrainingStandings(tr);
+      const presentCount = (tr.presentPlayerIds || []).length;
+
+      document.getElementById("trainingMetaSummary").innerHTML =
+        `Jogos concluídos: <strong>${res.validMatches}/6</strong> · Presenças: <strong>${presentCount}/${state.players.length}</strong> · ${res.isComplete ? "Pontos atribuídos à Classificação Geral" : "Aguarda conclusão dos 6 jogos"}`;
+
+      document.getElementById("trainingStandingsBody").innerHTML = res.rows.map(r => `
+        <tr>
+          <td class="center"><span class="pos-pill pos-${r.pos}">${r.pos}</span></td>
+          <td>${teamBadgeHtml(r.team)}</td>
+          <td class="num"><strong>${r.pts}</strong></td>
+          <td class="num">${r.w}-${r.d}-${r.l}</td>
+          <td class="num">${r.gf}-${r.ga}</td>
+          <td class="num">${r.dg > 0 ? "+" + r.dg : r.dg}</td>
+          <td class="num"><strong>${res.isComplete ? r.rankPts : "—"}</strong></td>
+        </tr>
+      `).join("");
+
+      const tiedGroups = [];
+      const visited = new Set();
+      res.rows.forEach(r => {
+        if (visited.has(r.team)) return;
+        const samePts = res.rows.filter(o => o.pts === r.pts);
+        if (samePts.length >= 2) {
+          samePts.forEach(x => visited.add(x.team));
+          tiedGroups.push(samePts);
+        }
+      });
+
+      if (!tiedGroups.length) {
+        document.getElementById("h2hDetails").innerHTML = `<span class="muted">Sem empates em pontos neste treino.</span>`;
+      } else {
+        document.getElementById("h2hDetails").innerHTML = tiedGroups.map(grp => {
+          const pairsHtml = [];
+          for (let i = 0; i < grp.length; i++) {
+            for (let j = i + 1; j < grp.length; j++) {
+              const a = grp[i].team;
+              const b = grp[j].team;
+              const h2h = getHeadToHeadCombined(tr, a, b);
+              pairsHtml.push(`<strong>${a}</strong> ${h2h.gfA} – ${h2h.gfB} <strong>${b}</strong> <span class="muted">(${h2h.gamesCount}/2 jogos)</span>`);
+            }
+          }
+          return `<div>Empate com <strong>${grp[0].pts} pts</strong>: ${pairsHtml.join(" · ")}</div>`;
+        }).join("");
+      }
+
+      document.getElementById("penScoreA").value = tr.penalties?.a ?? "";
+      document.getElementById("penScoreB").value = tr.penalties?.b ?? "";
+
+      const winnerTeam = getTrainingWinner(tr);
+      const wSub = document.getElementById("winnerPhotoSub");
+      const wPrev = document.getElementById("winnerPhotoPreview");
+      if (wSub) {
+        wSub.innerHTML = winnerTeam
+          ? `Vencedora apurada em <strong>${tr.name}</strong>: ${teamBadgeHtml(winnerTeam)}`
+          : `Conclui os 6 jogos de <strong>${tr.name}</strong> para apurar a equipa vencedora.`;
+      }
+      if (wPrev) {
+        wPrev.innerHTML = tr.winnerPhoto
+          ? `<img src="${tr.winnerPhoto}" alt="Foto equipa vencedora - ${tr.name}" style="max-height:280px; width:auto; max-width:100%; border-radius:10px; border:1px solid var(--border-strong);" />`
+          : `<p class="card-sub">Sem foto carregada para ${tr.name}.</p>`;
+      }
+
+      document.getElementById("matchesList").innerHTML = tr.matches.map((m, idx) => {
+        const evCount = (m.events || []).length;
+        return `
+          <div class="match-row">
+            <div><strong>J${m.game}</strong></div>
+            <div style="text-align:right;">${teamBadgeHtml(m.team1)}</div>
+            <div class="score-box">
+              <input type="number" min="0" class="score-inp" value="${m.g1 ?? ""}" onchange="updateMatchScore(${idx}, 'g1', this.value)" />
+              <span class="muted">:</span>
+              <input type="number" min="0" class="score-inp" value="${m.g2 ?? ""}" onchange="updateMatchScore(${idx}, 'g2', this.value)" />
+            </div>
+            <div>${teamBadgeHtml(m.team2)}</div>
+            <div>
+              <button class="small" onclick="openMatchModal(${idx})">⚽ Golos/Assist. (${evCount})</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function onTrainingChange() {
+      state.selectedTrainingId = document.getElementById("trainingSelect").value;
+      persistState();
+      renderTrainingTab();
+      applyReadOnlyLocks();
+    }
+
+    function updateMatchScore(idx, field, val) {
+      if (!requireOrganizerAccess("alterar resultados")) {
+        renderTrainingTab();
+        applyReadOnlyLocks();
+        return;
+      }
+      const tr = getCurrentTraining();
+      const parsed = val === "" ? null : Math.max(0, parseInt(val, 10));
+      tr.matches[idx][field] = Number.isNaN(parsed) ? null : parsed;
+      persistState();
+      renderAll();
+    }
+
+    function onPenaltiesInput() {
+      if (!requireOrganizerAccess("alterar penáltis")) {
+        renderTrainingTab();
+        applyReadOnlyLocks();
+        return;
+      }
+      const tr = getCurrentTraining();
+      const aVal = document.getElementById("penScoreA").value;
+      const bVal = document.getElementById("penScoreB").value;
+      tr.penalties = {
+        a: aVal === "" ? null : Math.max(0, parseInt(aVal, 10) || 0),
+        b: bVal === "" ? null : Math.max(0, parseInt(bVal, 10) || 0)
+      };
+      persistState();
+      renderAll();
+    }
+
+    function clearPenalties() {
+      if (!requireOrganizerAccess("limpar penáltis")) return;
+      const tr = getCurrentTraining();
+      tr.penalties = { a: null, b: null };
+      persistState();
+      renderAll();
+    }
+
+    function saveCurrentTraining() {
+      if (!requireOrganizerAccess("guardar o treino")) return;
+      persistState();
+      renderAll();
+      showToast("Treino guardado com sucesso!");
+    }
+
+    function addNewTraining() {
+      if (!requireOrganizerAccess("criar um novo treino")) return;
+      const name = prompt("Nome ou data do novo treino (ex.: Treino 03-06-27):");
+      if (!name || !name.trim()) return;
+      const newTr = {
+        id: "t_" + Date.now(),
+        name: name.trim(),
+        matches: DEFAULT_SCHEDULE_TEMPLATE.map(m => ({ ...m, g1: null, g2: null, events: [] })),
+        penalties: { a: null, b: null },
+        presentPlayerIds: [],
+        winnerPhoto: ""
+      };
+      state.trainings.push(newTr);
+      state.selectedTrainingId = newTr.id;
+      persistState();
+      renderAll();
+      showToast(`Criado ${newTr.name}`);
+    }
+
+    function openMatchModal(matchIdx) {
+      state.activeModalMatchIdx = matchIdx;
+      const tr = getCurrentTraining();
+      const m = tr.matches[matchIdx];
+      document.getElementById("matchModalTitle").textContent = `Jogo ${m.game} · ${m.team1} vs ${m.team2}`;
+      document.getElementById("matchModalSub").textContent = `${tr.name} · Resultado: ${m.g1 ?? "-"} - ${m.g2 ?? "-"}`;
+
+      const teamSel = document.getElementById("eventTeamSelect");
+      teamSel.innerHTML = `<option value="${m.team1}">${m.team1}</option><option value="${m.team2}">${m.team2}</option>`;
+      populateEventPlayerSelect();
+      renderMatchEventsList();
+      document.getElementById("matchModal").classList.add("open");
+    }
+
+    function populateEventPlayerSelect() {
+      const team = document.getElementById("eventTeamSelect").value;
+      const pSel = document.getElementById("eventPlayerSelect");
+      const teamPlayers = state.players.filter(p => p.team === team);
+      pSel.innerHTML = teamPlayers.map(p =>
+        `<option value="${p.id}">${p.name}${p.isCoach ? " [Treinador]" : ""}${p.isGk ? " (GR)" : ""}</option>`
+      ).join("");
+    }
+
+    function addMatchEvent() {
+      if (!requireOrganizerAccess("registar golos ou assistências")) return;
+      const tr = getCurrentTraining();
+      const m = tr.matches[state.activeModalMatchIdx];
+      const team = document.getElementById("eventTeamSelect").value;
+      const playerId = document.getElementById("eventPlayerSelect").value;
+      const type = document.getElementById("eventTypeSelect").value;
+      if (!playerId) return;
+
+      m.events = m.events || [];
+      m.events.push({
+        id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        team,
+        playerId,
+        type
+      });
+
+      persistState();
+      renderMatchEventsList();
+      renderAll();
+    }
+
+    function removeMatchEvent(evId) {
+      if (!requireOrganizerAccess("remover eventos de jogo")) return;
+      const tr = getCurrentTraining();
+      const m = tr.matches[state.activeModalMatchIdx];
+      m.events = (m.events || []).filter(e => e.id !== evId);
+      persistState();
+      renderMatchEventsList();
+      renderAll();
+    }
+
+    function renderMatchEventsList() {
+      const tr = getCurrentTraining();
+      const m = tr.matches[state.activeModalMatchIdx];
+      const container = document.getElementById("matchEventsList");
+      const events = m.events || [];
+
+      if (!events.length) {
+        container.innerHTML = `<p class="card-sub">Ainda não há golos ou assistências atribuídos neste jogo.</p>`;
+        return;
+      }
+
+      container.innerHTML = events.map(ev => {
+        const pl = state.players.find(p => p.id === ev.playerId);
+        const icon = ev.type === "goal" ? "⚽ Golo" : "🎯 Assistência";
+        return `
+          <div class="event-item">
+            <div class="player-cell">
+              ${pl ? playerAvatarHtml(pl) : ""}
+              <div><strong>${icon}</strong> · ${pl ? pl.name : "Atleta"} <span class="muted">(${ev.team})</span></div>
+            </div>
+            <button class="small danger" onclick="removeMatchEvent('${ev.id}')">Remover</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAttendanceModal() {
+      if (!requireOrganizerAccess("editar presenças do treino")) return;
+      const tr = getCurrentTraining();
+      document.getElementById("attModalSub").textContent = `${tr.name} · Marca quem esteve presente neste treino`;
+      const presentSet = new Set(tr.presentPlayerIds || []);
+
+      document.getElementById("attendanceGrid").innerHTML = TEAMS.map(team => {
+        const list = state.players.filter(p => p.team === team);
+        return `
+          <div class="att-col">
+            <div style="margin-bottom:8px;">${teamBadgeHtml(team)}</div>
+            ${list.map(p => `
+              <div class="att-player">
+                <label>
+                  <input type="checkbox" ${presentSet.has(p.id) ? "checked" : ""} onchange="togglePlayerAttendance('${p.id}', this.checked)" />
+                  ${playerAvatarHtml(p)}
+                  <span>${p.name}${p.isCoach ? " 🎄" : ""}${p.isGk ? " 🧤" : ""}</span>
+                </label>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("attendanceModal").classList.add("open");
+    }
+
+    function togglePlayerAttendance(playerId, checked) {
+      if (!requireOrganizerAccess("editar presenças")) return;
+      const tr = getCurrentTraining();
+      const set = new Set(tr.presentPlayerIds || []);
+      if (checked) set.add(playerId);
+      else set.delete(playerId);
+      tr.presentPlayerIds = Array.from(set);
+      persistState();
+      renderAll();
+    }
+
+    function renderPlayersStats() {
+      const filterTeam = document.getElementById("playerTeamFilter").value;
+      const { list } = computePlayerStats();
+
+      const filtered = list
+        .filter(item => filterTeam === "ALL" || item.player.team === filterTeam)
+        .sort((a, b) => (b.goals + b.assists) - (a.goals + a.assists) || b.winPct - a.winPct);
+
+      document.getElementById("playersStatsBody").innerHTML = filtered.map(item => {
+        const formHtml = item.recentForm.length > 0
+          ? `<div class="form-badges">${item.recentForm.map(f => `<span class="f-badge f-${f}">${f}</span>`).join("")}</div>`
+          : `<span class="muted">—</span>`;
+
+        const roleBadges = [
+          item.player.isCoach ? `<span class="tag tag-xmas">Treinador</span>` : "",
+          item.player.isGk ? `<span class="tag">GR</span>` : ""
+        ].filter(Boolean).join(" ") || `<span class="muted">Jogador</span>`;
+
+        return `
+          <tr>
+            <td>
+              <div class="player-cell">
+                ${playerAvatarHtml(item.player)}
+                <strong>${item.player.name}</strong>
+              </div>
+            </td>
+            <td>${teamBadgeHtml(item.player.team)}</td>
+            <td class="center">${roleBadges}</td>
+            <td class="num">${item.trainingsAttended}</td>
+            <td class="num">${item.matchesPlayed}</td>
+            <td class="num">${item.partPct}%</td>
+            <td class="num"><strong>${item.winPct}%</strong></td>
+            <td class="num"><strong>${item.goals}</strong></td>
+            <td class="num">${item.assists}</td>
+            <td>${formHtml}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderTeamsRoster() {
+      const container = document.getElementById("teamsRosterCards");
+      container.innerHTML = TEAMS.map(team => {
+        const roster = state.players.filter(p => p.team === team);
+        const hasLogo = Boolean(state.teamLogos?.[team]);
+        return `
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">${teamBadgeHtml(team)}</div>
+              <span class="card-sub">${roster.length} elementos</span>
+            </div>
+            <div class="team-logo-bar">
+              <span class="card-sub">Logo da equipa:</span>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <label class="btn small" title="Carregar logo">
+                  🛡️ Logo
+                  <input type="file" accept="image/*" style="display:none;" onchange="uploadTeamLogo('${team}', event)" />
+                </label>
+                ${hasLogo ? `<button class="small danger" onclick="removeTeamLogo('${team}')" title="Remover logo">✕</button>` : ""}
+              </div>
+            </div>
+            ${roster.map(p => `
+              <div class="att-player">
+                <div class="player-cell">
+                  ${playerAvatarHtml(p)}
+                  <div>
+                    <div style="font-size:0.84rem; font-weight:700;">
+                      ${p.name}
+                      ${p.isCoach ? '<span class="tag tag-xmas">Treinador</span>' : ''}
+                      ${p.isGk ? '<span class="tag">GR</span>' : ''}
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex; gap:5px;">
+                  <label class="btn small" title="Carregar foto">
+                    📷
+                    <input type="file" accept="image/*" style="display:none;" onchange="uploadPlayerPhoto('${p.id}', event)" />
+                  </label>
+                  <button class="small danger" onclick="removePlayer('${p.id}')" title="Remover">✕</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function uploadPlayerPhoto(playerId, event) {
+      if (!requireOrganizerAccess("carregar foto")) {
+        event.target.value = "";
+        return;
+      }
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const size = 120;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
+          const pl = state.players.find(x => x.id === playerId);
+          if (pl) {
+            pl.photo = canvas.toDataURL("image/jpeg", 0.82);
+            persistState();
+            renderAll();
+            showToast(`Foto atualizada para ${pl.name}`);
+          }
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
+    function removePlayer(playerId) {
+      if (!requireOrganizerAccess("remover elemento")) return;
+      state.players = state.players.filter(p => p.id !== playerId);
+      persistState();
+      renderAll();
+    }
+
+    function openNewPlayerModal() {
+      if (!requireOrganizerAccess("adicionar atleta")) return;
+      document.getElementById("newPlayerName").value = "";
+      document.getElementById("newPlayerIsGk").checked = false;
+      document.getElementById("playerModal").classList.add("open");
+    }
+
+    function saveNewPlayer() {
+      if (!requireOrganizerAccess("guardar novo atleta")) return;
+      const name = document.getElementById("newPlayerName").value.trim();
+      const team = document.getElementById("newPlayerTeam").value;
+      const isGk = document.getElementById("newPlayerIsGk").checked;
+      if (!name) return;
+
+      state.players.push({
+        id: "p_" + Date.now(),
+        name,
+        team,
+        isGk,
+        isCoach: false,
+        photo: ""
+      });
+      persistState();
+      closeModal("playerModal");
+      renderAll();
+      showToast(`${name} adicionado à equipa ${team}`);
+    }
+
+    function importDraftText() {
+      if (!requireOrganizerAccess("aplicar o Draft")) return;
+      const text = document.getElementById("draftPasteArea").value;
+      if (!text.trim()) return;
+
+      let currentTeam = null;
+      const parsedByTeam = {
+        "Sintrense Amarelo": [],
+        "Sintrense Vermelho": [],
+        "Sintrense Verde": []
+      };
+
+      text.split(/?
+/).forEach(line => {
+        const clean = line.trim();
+        if (!clean) return;
+        const lower = clean.toLowerCase();
+        if (lower.includes("amarelo") || lower.includes("amarela")) currentTeam = "Sintrense Amarelo";
+        else if (lower.includes("verde")) currentTeam = "Sintrense Verde";
+        else if (lower.includes("vermelho") || lower.includes("vermelha")) currentTeam = "Sintrense Vermelho";
+
+        const afterColon = clean.includes(":") ? clean.split(":").slice(1).join(":") : clean;
+        if (currentTeam) {
+          afterColon.split(/[,;|•]/).forEach(part => {
+            const pName = part.replace(/\(.*?\)/g, "").trim();
+            if (pName && !["sintrense amarelo", "sintrense verde", "sintrense vermelho", "amarela", "amarelo", "verde", "vermelha", "vermelho", "equipa", "sintrense"].includes(pName.toLowerCase())) {
+              parsedByTeam[currentTeam].push(pName);
+            }
+          });
+        }
+      });
+
+      const existingByName = new Map(state.players.map(p => [p.name.toLowerCase(), p]));
+      const nextPlayers = [...state.players.filter(p => p.isCoach)];
+
+      TEAMS.forEach(team => {
+        const names = parsedByTeam[team];
+        if (!names.length) {
+          state.players.filter(p => p.team === team && !p.isCoach).forEach(p => nextPlayers.push(p));
+        } else {
+          names.forEach((n, idx) => {
+            const prev = existingByName.get(n.toLowerCase());
+            nextPlayers.push({
+              id: prev ? prev.id : `p_${team.toLowerCase().replace(/\s+/g, "_")}_${idx}_${Date.now()}`,
+              name: n,
+              team,
+              isGk: prev ? prev.isGk : (idx === 0),
+              isCoach: false,
+              photo: prev ? prev.photo : ""
+            });
+          });
+        }
+      });
+
+      state.players = nextPlayers;
+      persistState();
+      renderAll();
+      showToast("Plantéis atualizados a partir do Draft!");
+    }
+
+    // ================= GOOGLE DRIVE / EXCEL & AUTO-SYNC =================
+    function openDriveModal() {
+      if (!requireOrganizerAccess("configurar Google Drive / Excel")) return;
+      document.getElementById("driveUrlInput").value = state.driveUrl || "";
+      const sel = document.getElementById("autoSyncIntervalSelect");
+      if (sel) sel.value = String(state.autoSyncMinutes ?? 5);
+      document.getElementById("driveModal").classList.add("open");
+    }
+
+    function onAutoSyncIntervalChange(val) {
+      if (!requireOrganizerAccess("alterar frequência de sincronização")) return;
+      state.autoSyncMinutes = parseInt(val, 10) || 0;
+      persistState();
+      setupAutoSyncTimer();
+      showToast(state.autoSyncMinutes > 0 ? `Sincronização automática a cada ${state.autoSyncMinutes} min.` : "Sincronização automática desativada.");
+    }
+
+    function setupAutoSyncTimer() {
+      if (autoSyncTimerId) {
+        clearInterval(autoSyncTimerId);
+        autoSyncTimerId = null;
+      }
+      const mins = Number(state.autoSyncMinutes || 0);
+      if (mins > 0 && state.driveUrl) {
+        autoSyncTimerId = setInterval(() => {
+          syncFromDriveUrl(true);
+        }, mins * 60 * 1000);
+      }
+    }
+
+    function extractGameNumber(val) {
+      if (typeof val === "number" && [1, 2, 3, 4, 5, 6].includes(val)) return val;
+      if (typeof val === "string") {
+        const m = val.trim().match(/^(?:jogo|j)?\s*([1-6])$/i);
+        if (m) return Number(m[1]);
+      }
+      return null;
+    }
+
+    function parseScoreCell(val) {
+      if (val === "" || val === undefined || val === null) return null;
+      if (typeof val === "number" && Number.isInteger(val) && val >= 0) return val;
+      const cleaned = String(val).trim();
+      if (!/^\d+$/.test(cleaned)) return null;
+      return parseInt(cleaned, 10);
+    }
+
+    function applyScoresToTrainingTarget(target, gameScores) {
+      target.matches.forEach(m => {
+        if (gameScores[m.game]) {
+          m.g1 = gameScores[m.game].g1;
+          m.g2 = gameScores[m.game].g2;
+        }
+      });
+    }
+
+    function parseWorkbookToState(wb, silent = false) {
+      let importedCount = 0;
+      const notes = [];
+
+      wb.SheetNames.forEach(sheetName => {
+        const normName = sheetName.trim().toLowerCase();
+        if (normName.includes("classifica")) return;
+
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+
+        const gameScores = {};
+        rows.forEach(r => {
+          if (!Array.isArray(r) || r.length < 3) return;
+          const nonEmpty = r.filter(cell => cell !== undefined && cell !== null && String(cell).trim() !== "");
+          if (nonEmpty.length < 3) return;
+
+          const jNum = extractGameNumber(nonEmpty[0]);
+          if (jNum) {
+            const g1 = parseScoreCell(nonEmpty[1]);
+            const g2 = parseScoreCell(nonEmpty[2]);
+            if (g1 !== null && g2 !== null) {
+              gameScores[jNum] = { g1, g2 };
+            }
+          }
+        });
+
+        const foundGames = Object.keys(gameScores).length;
+        if (!foundGames) {
+          notes.push(`Aba "${sheetName}": sem linhas de jogos (1-6) com dois resultados numéricos.`);
+          return;
+        }
+
+        let target = state.trainings.find(t =>
+          t.name.toLowerCase() === normName ||
+          t.name.toLowerCase() === `treino ${normName}` ||
+          normName === t.name.toLowerCase().replace(/^treino\s+/i, "")
+        );
+
+        if (!target) {
+          target = {
+            id: "t_" + sheetName + "_" + Date.now(),
+            name: /^treino/i.test(sheetName.trim()) ? sheetName.trim() : `Treino ${sheetName.trim()}`,
+            matches: DEFAULT_SCHEDULE_TEMPLATE.map(m => ({ ...m, g1: null, g2: null, events: [] })),
+            penalties: { a: null, b: null },
+            presentPlayerIds: [],
+            winnerPhoto: ""
+          };
+          state.trainings.push(target);
+        }
+
+        applyScoresToTrainingTarget(target, gameScores);
+        importedCount++;
+        notes.push(`Aba "${sheetName}" → ${target.name}: ${foundGames} jogo(s) importado(s).`);
+      });
+
+      const logBox = document.getElementById("importDiagnosticBox");
+      if (logBox) {
+        logBox.style.display = "block";
+        logBox.innerHTML = `<strong>Resumo da importação:</strong><br>${notes.join("<br>") || "Nenhuma aba processada."}`;
+      }
+
+      if (importedCount > 0) {
+        state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+        persistState();
+        updateSyncPill("ok", `Sincronizado (${importedCount} abas) · ${state.lastSync}`);
+        renderAll();
+        if (!silent) showToast(`Importadas ${importedCount} aba(s) com resultados!`);
+      } else {
+        if (!silent) showToast("Não foram encontrados resultados válidos nas abas.");
+      }
+    }
+
+    function handleXlsxUpload(event) {
+      if (!requireOrganizerAccess("importar ficheiro Excel")) {
+        event.target.value = "";
+        return;
+      }
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (typeof XLSX === "undefined") {
+        showToast("Biblioteca XLSX indisponível.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = e => {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: "array" });
+        parseWorkbookToState(wb, false);
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = "";
+    }
+
+    function buildExportUrls(rawUrl) {
+      const trimmed = rawUrl.trim();
+      const sheetsMatch = trimmed.match(/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (sheetsMatch) {
+        const id = sheetsMatch[1];
+        return [
+          `https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx`,
+          `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv`
+        ];
+      }
+      const driveMatch = trimmed.match(/file\/d\/([a-zA-Z0-9-_]+)/) || trimmed.match(/[?&]id=([a-zA-Z0-9-_]+)/);
+      if (driveMatch) {
+        return [`https://drive.google.com/uc?export=download&id=${driveMatch[1]}`];
+      }
+      return [trimmed];
+    }
+
+    async function syncFromDriveUrl(silent = false) {
+      const rawUrl = (document.getElementById("driveUrlInput")?.value || state.driveUrl || "").trim();
+      if (!rawUrl) {
+        const loadedRepoXlsx = await loadRepoWorkbook();
+        if (!loadedRepoXlsx && !silent) {
+          showToast("Configura primeiro o URL do Google Sheets / Drive ou coloca dados.xlsx no repositório.");
+        }
+        return;
+      }
+      if (typeof XLSX === "undefined") {
+        if (!silent) showToast("Biblioteca XLSX indisponível.");
+        return;
+      }
+
+      if (isOrganizerUnlocked) {
+        state.driveUrl = rawUrl;
+        persistState();
+      }
+
+      const candidates = buildExportUrls(rawUrl);
+      updateSyncPill("warn", "A sincronizar...");
+
+      for (const url of candidates) {
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) continue;
+          const buf = await resp.arrayBuffer();
+          const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+          parseWorkbookToState(wb, silent);
+          return;
+        } catch (err) {}
+      }
+
+      updateSyncPill("err", "Sem acesso direto (usa dados.xlsx no repo ou .xlsx local)");
+      if (!silent) {
+        showToast("Não foi possível ler o link diretamente (bloqueio CORS). Coloca o Excel como dados.xlsx no GitHub ou importa manualmente.");
+      }
+    }
+
+    function updateSyncPill(mode, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      if (dot) dot.className = "dot" + (mode === "warn" ? " warn" : (mode === "err" ? " err" : ""));
+      if (label) label.textContent = text;
+    }
+
+    function exportPngSummary() {
+      const { list, completedCount } = computeGeneralStandings();
+      const { list: pStats } = computePlayerStats();
+      const topScorers = [...pStats].sort((a, b) => b.goals - a.goals).filter(x => x.goals > 0).slice(0, 5);
+      const topAssists = [...pStats].sort((a, b) => b.assists - a.assists).filter(x => x.assists > 0).slice(0, 5);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 900;
+      canvas.height = 640;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#0b101b";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#facc15";
+      ctx.font = "bold 30px sans-serif";
+      ctx.fillText(state.xmasEdition ? "CHAMPIONS DA CARREIRINHA · NATAL" : "CHAMPIONS DA CARREIRINHA", 40, 58);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "16px sans-serif";
+      ctx.fillText(`Classificação Geral · ${completedCount} treinos concluídos`, 40, 88);
+
+      let y = 140;
+      list.forEach((r, i) => {
+        ctx.fillStyle = "#121a2b";
+        ctx.fillRect(40, y - 28, 820, 52);
+        ctx.fillStyle = TEAM_COLORS[r.team] || "#fff";
+        ctx.fillRect(40, y - 28, 10, 52);
+
+        ctx.fillStyle = "#f3f6fc";
+        ctx.font = "bold 20px sans-serif";
+        ctx.fillText(`${i + 1}.º  ${r.team}`, 68, y + 4);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "16px sans-serif";
+        ctx.fillText(`DG: ${r.dgAccum >= 0 ? "+" + r.dgAccum : r.dgAccum}  ·  GM: ${r.gmAccum}`, 430, y + 4);
+
+        ctx.fillStyle = "#22c55e";
+        ctx.font = "bold 22px sans-serif";
+        ctx.fillText(`${r.pts} pts`, 760, y + 4);
+        y += 64;
+      });
+
+      y += 18;
+      ctx.fillStyle = "#f3f6fc";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText("⚽ Melhores Marcadores & 🎯 Assistências", 40, y);
+      y += 32;
+
+      ctx.font = "16px sans-serif";
+      ctx.fillStyle = "#cbd5e1";
+      const scorersTxt = topScorers.length ? topScorers.map(s => `${s.player.name} (${s.goals})`).join(" · ") : "Sem golos registados";
+      ctx.fillText("Golos: " + scorersTxt, 40, y);
+      y += 28;
+      const assistsTxt = topAssists.length ? topAssists.map(s => `${s.player.name} (${s.assists})`).join(" · ") : "Sem assistências registadas";
+      ctx.fillText("Assistências: " + assistsTxt, 40, y);
+
+      const drawAndDownload = () => {
+        const link = document.createElement("a");
+        link.download = "champions_carreirinha_resumo.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        showToast("Imagem PNG gerada para partilhar!");
+      };
+
+      if (state.tournamentLogo) {
+        const logoImg = new Image();
+        logoImg.crossOrigin = "anonymous";
+        logoImg.onload = () => {
+          ctx.drawImage(logoImg, 804, 24, 56, 56);
+          drawAndDownload();
+        };
+        logoImg.onerror = drawAndDownload;
+        logoImg.src = state.tournamentLogo;
+      } else {
+        drawAndDownload();
+      }
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "champions_carreirinha_backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup JSON exportado!");
+    }
+
+    function importJsonBackup(event) {
+      if (!requireOrganizerAccess("restaurar backup JSON")) {
+        event.target.value = "";
+        return;
+      }
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.players) || !Array.isArray(parsed.trainings)) {
+            throw new Error("Formato inválido");
+          }
+          state = { ...buildDefaultState(), ...parsed };
+          persistState();
+          renderAll();
+          setupAutoSyncTimer();
+          showToast("Backup JSON restaurado com sucesso!");
+        } catch (err) {
+          showToast("Ficheiro JSON inválido ou corrompido.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function resetAllData() {
+      if (!requireOrganizerAccess("repor todos os dados")) return;
+      if (!confirm("Repor todos os dados para o estado inicial?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem("champions_carreirinha_v3_state");
+      localStorage.removeItem("champions_carreirinha_v2_state");
+      state = buildDefaultState();
+      persistState();
+      renderAll();
+      loadRepoMediaManifest();
+      loadRepoMp3Playlist();
+      loadRepoWorkbook();
+      showToast("Dados repostos.");
+    }
+
+    renderAll();
+    setupAutoSyncTimer();
+    loadRepoMediaManifest();
+    loadRepoMp3Playlist();
+    if (state.driveUrl) {
+      syncFromDriveUrl(true);
+    } else {
+      loadRepoWorkbook();
+    }
+  </script>
+</body>
+</html>
