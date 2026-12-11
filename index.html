@@ -64,24 +64,26 @@
     }
 
     .brand-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--gold), var(--accent));
+      width: 46px;
+      height: 58px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(250, 204, 21, 0.55);
       display: grid;
       place-items: center;
       font-size: 22px;
       color: #091018;
       font-weight: 800;
-      box-shadow: 0 6px 18px rgba(34, 197, 94, 0.25);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       overflow: hidden;
       flex-shrink: 0;
+      padding: 2px;
     }
 
     .brand-badge img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
     }
 
     .brand h1 {
@@ -1346,7 +1348,21 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       if (entered === null) return false;
       if (entered.trim() === expectedPin) {
         isOrganizerUnlocked = true;
-        renderAll();
+    
+    document.addEventListener("pointerdown", function startMp3OnFirstInteraction() {
+      const audio = getMp3AudioElement();
+      if (audio && mp3Playlist.length > 0 && audio.paused) {
+        if (!audio.src && mp3Playlist[Math.max(0, currentMp3Index)]) {
+          audio.src = mp3Playlist[Math.max(0, currentMp3Index)].url;
+        }
+        if (audio.src) {
+          audio.play().then(() => renderMp3Bar()).catch(() => {});
+        }
+      }
+      document.removeEventListener("pointerdown", startMp3OnFirstInteraction);
+    }, { once: true });
+
+    renderAll();
         showToast("🔓 Modo Organizador desbloqueado nesta sessão.");
         return true;
       }
@@ -1527,6 +1543,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
               if (audio) {
                 audio.src = repoTracks[0].url;
                 audio.load();
+                audio.play().catch(() => {});
               }
             }
           }
@@ -2039,10 +2056,12 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       }
       if (preview) {
         preview.innerHTML = state.tournamentLogo
-          ? `<img src="${state.tournamentLogo}" alt="Logo Oficial" style="width:74px; height:74px; border-radius:14px; object-fit:cover; border:1px solid var(--border-strong);" />
+          ? `<div style="width:110px; height:146px; border-radius:12px; background:rgba(255,255,255,0.96); padding:6px; border:1px solid var(--border-strong); display:grid; place-items:center; flex-shrink:0;">
+               <img src="${state.tournamentLogo}" alt="Logo Oficial" style="width:100%; height:100%; object-fit:contain;" />
+             </div>
              <div>
-               <div style="font-weight:700;">Logo Oficial Ativo</div>
-               <div class="card-sub">Exibido no cabeçalho, na secção de equipas e na imagem PNG.</div>
+               <div style="font-weight:700; font-size:0.95rem;">Logo Oficial Ativo</div>
+               <div class="card-sub">Troféu enquadrado sem cortes (<code>object-fit: contain</code>) no cabeçalho, na secção de equipas e no PNG.</div>
              </div>`
           : `<div class="card-sub">Sem logo do torneio carregado (usa o ícone padrão ⚽).</div>`;
       }
@@ -3261,7 +3280,17 @@ Introduz o PIN de organizador para ${actionLabel}:`);
         const logoImg = new Image();
         logoImg.crossOrigin = "anonymous";
         logoImg.onload = () => {
-          ctx.drawImage(logoImg, 804, 24, 56, 56);
+          const boxX = 796, boxY = 18, boxW = 68, boxH = 88;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+          ctx.fillRect(boxX, boxY, boxW, boxH);
+          const natW = logoImg.naturalWidth || logoImg.width || 1;
+          const natH = logoImg.naturalHeight || logoImg.height || 1;
+          const scale = Math.min((boxW - 6) / natW, (boxH - 6) / natH);
+          const drawW = natW * scale;
+          const drawH = natH * scale;
+          const drawX = boxX + (boxW - drawW) / 2;
+          const drawY = boxY + (boxH - drawH) / 2;
+          ctx.drawImage(logoImg, drawX, drawY, drawW, drawH);
           drawAndDownload();
         };
         logoImg.onerror = drawAndDownload;
