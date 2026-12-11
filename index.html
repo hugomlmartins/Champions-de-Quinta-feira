@@ -1504,7 +1504,6 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       }
     });
 
-    // ================= CARREGAMENTO AUTOMÁTICO DO REPOSITÓRIO (GITHUB) =================
     async function loadRepoMp3Playlist() {
       try {
         const resp = await fetch("./audio/playlist.json", { cache: "no-store" });
@@ -1608,7 +1607,6 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       return false;
     }
 
-    // ================= LEITOR MP3 EM LOOP (ATÉ 10 FICHEIROS) =================
     function getMp3AudioElement() {
       const audio = document.getElementById("mp3AudioPlayer");
       if (audio) {
@@ -1823,7 +1821,6 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       applyReadOnlyLocks();
     }
 
-    // ================= REGRAS DE TORNEIO & ESTATÍSTICAS =================
     function isValidScore(g1, g2) {
       return Number.isInteger(g1) && Number.isInteger(g2) && g1 >= 0 && g2 >= 0;
     }
@@ -2019,7 +2016,6 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       return { list, totalCompletedTrainings };
     }
 
-    // ================= LOGOS, TREINADORES & FOTOS =================
     function renderTournamentBranding() {
       const headerBadge = document.getElementById("headerTournamentLogo");
       const headerTitle = document.getElementById("headerTournamentTitle");
@@ -2937,9 +2933,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
         "Sintrense Verde": []
       };
 
-      text.split(/
-?
-/).forEach(line => {
+      text.split(/\r?\n/).forEach(line => {
         const clean = line.trim();
         if (!clean) return;
         const lower = clean.toLowerCase();
@@ -2986,7 +2980,6 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       showToast("Plantéis atualizados a partir do Draft!");
     }
 
-    // ================= GOOGLE DRIVE / EXCEL & AUTO-SYNC =================
     function openDriveModal() {
       if (!requireOrganizerAccess("configurar Google Drive / Excel")) return;
       document.getElementById("driveUrlInput").value = state.driveUrl || "";
