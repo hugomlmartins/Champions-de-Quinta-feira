@@ -1337,6 +1337,125 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     const READ_ONLY_MODE = true;
 
+    let autoSyncTimerId = null;
+
+    const DEFAULT_SCHEDULE_TEMPLATE = [
+      { game: 1, team1: "Sintrense Amarelo", team2: "Sintrense Verde" },
+      { game: 2, team1: "Sintrense Verde", team2: "Sintrense Vermelho" },
+      { game: 3, team1: "Sintrense Vermelho", team2: "Sintrense Amarelo" },
+      { game: 4, team1: "Sintrense Amarelo", team2: "Sintrense Verde" },
+      { game: 5, team1: "Sintrense Verde", team2: "Sintrense Vermelho" },
+      { game: 6, team1: "Sintrense Vermelho", team2: "Sintrense Amarelo" }
+    ];
+
+    const SHEET_DATES = [
+      "10-12-26", "17-12-26", "07-01-27", "14-01-27", "21-01-27", "28-01-27",
+      "04-02-27", "11-02-27", "18-02-27", "25-02-27", "04-03-27", "11-03-27",
+      "18-03-27", "25-03-27", "01-04-27", "08-04-27", "15-04-27", "22-04-27",
+      "29-04-27", "06-05-27", "13-05-27", "20-05-27", "27-05-27",
+      "Treino 1", "Treino 2", "Treino 3", "Treino 4", "Treino 5"
+    ];
+
+    const MAX_MP3_TRACKS = 10;
+    let mp3Playlist = [];
+    let currentMp3Index = -1;
+    let mp3Muted = false;
+    let mp3Volume = 0.25;
+    let mp3ListVisible = false;
+
+    function buildDefaultState() {
+      const players = [
+        { id: "p_braz", name: "Braz", team: "Sintrense Vermelho", isGk: true, isCoach: false, photo: "" },
+        { id: "p_parracho", name: "Parracho", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_saramago", name: "Saramago", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_santi", name: "Santi", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_ruben", name: "Ruben", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_rui", name: "Rui", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_rodrigo", name: "Rodrigo", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+        { id: "p_diogo", name: "Diogo", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
+
+        { id: "p_duarte", name: "Duarte", team: "Sintrense Amarelo", isGk: true, isCoach: false, photo: "" },
+        { id: "p_ruan", name: "Ruan", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_teixeira", name: "Teixeira", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_braulio", name: "Bráulio", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_pires", name: "Pires", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_antonio", name: "António", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_trindade", name: "Trindade", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+        { id: "p_rebocho", name: "Rebocho", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
+
+        { id: "p_miguel", name: "Miguel", team: "Sintrense Verde", isGk: true, isCoach: false, photo: "" },
+        { id: "p_melo", name: "Melo", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_samir", name: "Samir", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_kerem", name: "Kerem", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_paredes", name: "Paredes", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_silvestre", name: "Silvestre", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_vale", name: "Vale", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_passarinho", name: "Passarinho", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
+        { id: "p_senica", name: "Sénica", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" }
+      ];
+
+      const trainings = SHEET_DATES.map((label, idx) => {
+        const isFirst = idx === 0;
+        const scores = isFirst
+          ? [[5, 0], [2, 3], [2, 0], [4, 0], [2, 5], [0, 2]]
+          : DEFAULT_SCHEDULE_TEMPLATE.map(() => [null, null]);
+
+        return {
+          id: "t_" + idx,
+          name: label.startsWith("Treino") ? label : `Treino ${label}`,
+          matches: DEFAULT_SCHEDULE_TEMPLATE.map((m, mIdx) => ({
+            game: m.game,
+            team1: m.team1,
+            team2: m.team2,
+            g1: scores[mIdx][0],
+            g2: scores[mIdx][1],
+            events: []
+          })),
+          penalties: isFirst ? { a: 8, b: 9 } : { a: null, b: null },
+          presentPlayerIds: isFirst ? players.map(p => p.id) : [],
+          winnerPhoto: ""
+        };
+      });
+
+      return {
+        driveUrl: "",
+        tournamentLogo: "",
+        xmasEdition: false,
+        selectedTrainingId: trainings[0].id,
+        activeModalMatchIdx: null,
+        teamLogos: {
+          "Sintrense Amarelo": "",
+          "Sintrense Vermelho": "",
+          "Sintrense Verde": ""
+        },
+        players,
+        trainings
+      };
+    }
+
+    let state = buildDefaultState();
+
+    function mapTeamName(name) {
+      if (!name) return name;
+      const n = String(name).trim().toLowerCase();
+      if (n === "amarela" || n === "sintrense amarelo") return "Sintrense Amarelo";
+      if (n === "verde" || n === "sintrense verde") return "Sintrense Verde";
+      if (n === "vermelha" || n === "vermelho" || n === "sintrense vermelha" || n === "sintrense vermelho") return "Sintrense Vermelho";
+      return name;
+    }
+
+    function normalizePhotoName(str) {
+      return (str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\.[a-z0-9]+$/i, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+
+
     function persistState() {
       return;
     }
