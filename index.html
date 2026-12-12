@@ -728,6 +728,228 @@
       border-color: rgba(239, 68, 68, 0.35);
     }
 
+    .search-inp {
+      min-width: 190px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.82rem;
+    }
+
+    .leader-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-left: 5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      background: rgba(250, 204, 21, 0.16);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      vertical-align: middle;
+    }
+
+    .leader-chip.assist {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .leader-chip.win {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .winner-day-summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .winner-day-stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      text-align: center;
+    }
+
+    .winner-day-stat .w-val {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .winner-day-stat .w-lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .lightbox-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .winner-day-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .topbar {
+        padding: 10px 12px;
+      }
+      .container {
+        padding: 12px;
+      }
+      .card {
+        padding: 13px;
+      }
+      th, td {
+        padding: 8px 6px;
+        font-size: 0.78rem;
+      }
+      .tabs {
+        gap: 6px;
+        margin-bottom: 14px;
+      }
+      .tab-btn {
+        padding: 8px 11px;
+        font-size: 0.78rem;
+      }
+      .mp3-bar {
+        padding: 10px 12px;
+      }
+      .mp3-controls {
+        width: 100%;
+        justify-content: flex-start;
+      }
+      .search-inp {
+        width: 100%;
+        min-width: 0;
+      }
+    }
+
+    .mobile-cards-list {
+      display: none;
+    }
+
+    .m-player-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .m-player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .m-player-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      text-align: center;
+    }
+
+    .m-metric-box {
+      background: rgba(11, 16, 27, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 4px;
+    }
+
+    .m-metric-val {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .m-metric-lbl {
+      font-size: 0.66rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .m-player-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 0.76rem;
+    }
+
+    html[data-device="mobile"] .desktop-table-wrap {
+      display: none;
+    }
+
+    html[data-device="mobile"] .mobile-cards-list {
+      display: block;
+    }
+
+    html[data-device="mobile"] .tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 4px;
+    }
+
+    html[data-device="mobile"] .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    html[data-device="mobile"] .tab-btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      min-height: 40px;
+    }
+
+    html[data-device="mobile"] button,
+    html[data-device="mobile"] .btn {
+      min-height: 38px;
+    }
+
+    @media (max-width: 680px) {
+      .desktop-table-wrap {
+        display: none;
+      }
+      .mobile-cards-list {
+        display: block;
+      }
+      .tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 4px;
+      }
+      .tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .tab-btn {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        min-height: 40px;
+      }
+    }
+
     .toast {
       position: fixed;
       bottom: 20px;
@@ -844,6 +1066,7 @@
             <input type="file" id="mp3FileInput" accept="audio/mpeg,audio/mp3,.mp3" multiple style="display:none;" onchange="handleMp3FilesUpload(event)" />
           </label>
           <button class="small" id="toggleMp3PlayBtn" onclick="toggleMp3Playback()">▶️ Reproduzir</button>
+          <button class="small" id="nextMp3Btn" onclick="playNextRandomMp3()" title="Saltar para próxima faixa aleatória">⏭️ Próxima</button>
           <button class="small" id="toggleMp3MuteBtn" onclick="toggleMp3Mute()">🔊 Som</button>
           <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--muted);">
             🔉
@@ -1083,7 +1306,8 @@
             <div class="card-title">📊 Estatísticas Individuais dos Atletas & Treinadores</div>
             <div class="card-sub">Presenças, % participação, % vitórias, golos, assistências e tendência de resultados (V/E/D)</div>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input type="search" id="playerSearchInput" class="search-inp" placeholder="🔍 Pesquisar atleta..." oninput="renderPlayersStats()" />
             <select id="playerTeamFilter" onchange="renderPlayersStats()">
               <option value="ALL">Todas as equipas</option>
               <option value="Sintrense Amarelo">Sintrense Amarelo</option>
@@ -1095,7 +1319,7 @@
           </div>
         </div>
 
-        <div style="overflow-x:auto;">
+        <div class="desktop-table-wrap" style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
@@ -1115,6 +1339,7 @@
             <tbody id="playersStatsBody"></tbody>
           </table>
         </div>
+        <div class="mobile-cards-list" id="playersStatsMobileCards"></div>
       </div>
     </section>
 
@@ -1126,7 +1351,8 @@
             <div class="card-title">✅ Presenças nos Treinos / Torneios Concluídos</div>
             <div class="card-sub" id="presencasSubtitle">Percentagem calculada sobre o total de treinos concluídos</div>
           </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input type="search" id="presencasSearchInput" class="search-inp" placeholder="🔍 Pesquisar atleta..." oninput="renderPresencasTab()" />
             <select id="presencasTeamFilter" onchange="renderPresencasTab()">
               <option value="ALL">Todas as equipas</option>
               <option value="Sintrense Amarelo">Sintrense Amarelo</option>
@@ -1137,7 +1363,7 @@
           </div>
         </div>
 
-        <div style="overflow-x:auto;">
+        <div class="desktop-table-wrap" style="overflow-x:auto;">
           <table>
             <thead>
               <tr>
@@ -1152,6 +1378,7 @@
             <tbody id="presencasTableBody"></tbody>
           </table>
         </div>
+        <div class="mobile-cards-list" id="presencasMobileCards"></div>
       </div>
     </section>
 
@@ -1578,7 +1805,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       }
 
       document.querySelectorAll("input.score-inp, input.pen-inp, input[type='checkbox'], input[type='file'], textarea, select").forEach(ctrl => {
-        if (ctrl.id === "trainingSelect" || ctrl.id === "playerTeamFilter" || ctrl.id === "presencasTeamFilter" || ctrl.id === "championTeamFilter") {
+        if (ctrl.id === "trainingSelect" || ctrl.id === "playerTeamFilter" || ctrl.id === "presencasTeamFilter" || ctrl.id === "championTeamFilter" || ctrl.id === "playerSearchInput" || ctrl.id === "presencasSearchInput") {
           ctrl.disabled = false;
         } else {
           ctrl.disabled = true;
@@ -1819,18 +2046,31 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       const audio = getMp3AudioElement();
       if (!audio || !mp3Playlist[index]) return;
       currentMp3Index = index;
+      audio.volume = mp3Volume;
+      audio.muted = mp3Muted;
       audio.src = mp3Playlist[index].url;
       audio.load();
       renderMp3Bar();
       if (autoPlay) {
         mp3UserPaused = false;
         audio.play().then(() => {
+          audio.volume = mp3Volume;
+          audio.muted = mp3Muted;
           renderMp3Bar();
         }).catch(() => {
           showToast("Clica em 'Reproduzir' para iniciar o som ambiente.");
           renderMp3Bar();
         });
       }
+    }
+
+    function playNextRandomMp3() {
+      if (!mp3Playlist.length) {
+        showToast("Sem faixas MP3 carregadas.");
+        return;
+      }
+      const nextIdx = pickRandomMp3Index(currentMp3Index);
+      playMp3AtIndex(nextIdx, true);
     }
 
     function handleMp3Ended() {
@@ -2415,33 +2655,86 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     function savePlayerPersonalEdit() { return; }
 
+    function getGalleryPhotoItems() {
+      const filterTeam = document.getElementById("championTeamFilter")?.value || "ALL";
+      return state.trainings
+        .map(tr => ({ training: tr, winner: getTrainingWinner(tr) }))
+        .filter(item => item.training.winnerPhoto && (filterTeam === "ALL" || item.winner === filterTeam));
+    }
+
     function openGalleryLightboxModal(trainingId) {
-      const tr = state.trainings.find(t => t.id === trainingId) || getCurrentTraining();
+      const items = getGalleryPhotoItems();
+      const idx = items.findIndex(it => it.training.id === trainingId);
+      const currentItem = idx >= 0 ? items[idx] : null;
+      const tr = currentItem ? currentItem.training : (state.trainings.find(t => t.id === trainingId) || getCurrentTraining());
       if (!tr || !tr.winnerPhoto) return;
+
+      const prevItem = idx > 0 ? items[idx - 1] : null;
+      const nextItem = (idx >= 0 && idx < items.length - 1) ? items[idx + 1] : null;
       const winner = getTrainingWinner(tr);
+
       document.getElementById("galleryLightboxTitle").textContent = `📸 ${tr.name}`;
       document.getElementById("galleryLightboxSub").innerHTML = winner
-        ? `Equipa campeã: ${teamBadgeHtml(winner)}`
-        : "Galeria de Campeões";
+        ? `Equipa campeã: ${teamBadgeHtml(winner)}${items.length > 1 ? ` · <span class="muted">${idx + 1} de ${items.length}</span>` : ""}`
+        : `Galeria de Campeões${items.length > 1 ? ` · <span class="muted">${idx + 1} de ${items.length}</span>` : ""}`;
+
+      const navHtml = items.length > 1 ? `
+        <div class="lightbox-nav">
+          <button type="button" class="small" ${prevItem ? `onclick="openGalleryLightboxModal('${prevItem.training.id}')"` : "disabled"}>◀ Anterior</button>
+          <span class="card-sub">${prevItem ? `◀ ${escapeHtmlAttr(prevItem.training.name)}` : ""}${prevItem && nextItem ? " · " : ""}${nextItem ? `${escapeHtmlAttr(nextItem.training.name)} ▶` : ""}</span>
+          <button type="button" class="small" ${nextItem ? `onclick="openGalleryLightboxModal('${nextItem.training.id}')"` : "disabled"}>Seguinte ▶</button>
+        </div>
+      ` : "";
+
       document.getElementById("galleryLightboxBody").innerHTML = `
-        <img src="${tr.winnerPhoto}" alt="Foto campeã - ${escapeHtmlAttr(tr.name)}" style="max-width:100%; max-height:72vh; width:auto; height:auto; object-fit:contain; border-radius:12px; border:1px solid var(--border-strong);" />
+        ${navHtml}
+        <img src="${tr.winnerPhoto}" alt="Foto campeã - ${escapeHtmlAttr(tr.name)}" style="max-width:100%; max-height:68vh; width:auto; height:auto; object-fit:contain; border-radius:12px; border:1px solid var(--border-strong);" />
       `;
       document.getElementById("galleryLightboxModal").classList.add("open");
+    }
+
+    let winnerModalSortKey = "goals";
+
+    function setWinnerModalSort(trainingId, sortKey) {
+      winnerModalSortKey = sortKey;
+      openWinnerDayModal(trainingId);
     }
 
     function openWinnerDayModal(trainingId) {
       const tr = state.trainings.find(t => t.id === trainingId) || getCurrentTraining();
       if (!tr || !tr.winnerPhoto) return;
 
+      const trStandings = computeTrainingStandings(tr);
       const winnerTeam = getTrainingWinner(tr);
+      const winnerRow = winnerTeam ? trStandings.rows.find(r => r.team === winnerTeam) : null;
       const presentSet = new Set(tr.presentPlayerIds || []);
       const { list: allPlayerStats } = computePlayerStats();
       const statsById = new Map(allPlayerStats.map(item => [item.player.id, item]));
 
-      const presentWinners = state.players.filter(p => {
-        if (!presentSet.has(p.id)) return false;
-        if (winnerTeam) return p.team === winnerTeam;
-        return true;
+      const presentWinners = state.players
+        .filter(p => {
+          if (!presentSet.has(p.id)) return false;
+          if (winnerTeam) return p.team === winnerTeam;
+          return true;
+        })
+        .sort((a, b) => {
+          const sa = statsById.get(a.id) || {};
+          const sb = statsById.get(b.id) || {};
+          if (winnerModalSortKey === "assists") return (sb.assists || 0) - (sa.assists || 0) || (sb.goals || 0) - (sa.goals || 0);
+          if (winnerModalSortKey === "winPct") return (sb.winPct || 0) - (sa.winPct || 0) || (sb.goals || 0) - (sa.goals || 0);
+          if (winnerModalSortKey === "trainings") return (sb.trainingsAttended || 0) - (sa.trainingsAttended || 0) || (sb.goals || 0) - (sa.goals || 0);
+          return (sb.goals || 0) - (sa.goals || 0) || (sb.assists || 0) - (sa.assists || 0);
+        });
+
+      const dayGoalScorers = new Set();
+      const dayAssisters = new Set();
+      (tr.matches || []).forEach(m => {
+        (m.events || []).forEach(ev => {
+          if (!presentSet.has(ev.playerId)) return;
+          if (winnerTeam && ev.team !== winnerTeam) return;
+          if (ev.type === "goal") dayGoalScorers.add(ev.playerId);
+          if (ev.type === "assist") dayAssisters.add(ev.playerId);
+        });
       });
 
       const teamHeading = winnerTeam ? teamBadgeHtml(winnerTeam) : `<span class="tag">Vencedora por definir</span>`;
@@ -2494,6 +2787,25 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
         : `<tr><td colspan="10" class="muted" style="text-align:center;">Sem atletas presentes registados neste treino para a equipa vencedora.</td></tr>`;
 
       document.getElementById("winnerDayModalBody").innerHTML = `
+        <div class="winner-day-summary">
+          <div class="winner-day-stat">
+            <div class="w-val">${winnerRow ? `${winnerRow.pts} pts (${winnerRow.rankPts} geral)` : "—"}</div>
+            <div class="w-lbl">Pontuação no Treino</div>
+          </div>
+          <div class="winner-day-stat">
+            <div class="w-val">${winnerRow ? `${winnerRow.gf} – ${winnerRow.ga}` : "—"}</div>
+            <div class="w-lbl">Golos Marcados / Sofridos</div>
+          </div>
+          <div class="winner-day-stat">
+            <div class="w-val">${dayGoalScorers.size}</div>
+            <div class="w-lbl">Presentes c/ Golo no Dia</div>
+          </div>
+          <div class="winner-day-stat">
+            <div class="w-val">${dayAssisters.size}</div>
+            <div class="w-lbl">Presentes c/ Assist. no Dia</div>
+          </div>
+        </div>
+
         <div class="winner-modal-hero">
           <img src="${tr.winnerPhoto}" alt="Equipa vencedora - ${escapeHtmlAttr(tr.name)}" />
           <div>
@@ -2512,7 +2824,16 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
           </div>
         </div>
 
-        <div style="font-weight:800; font-size:0.9rem; margin-bottom:8px;">Estatísticas Completas dos Atletas Presentes</div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+          <div style="font-weight:800; font-size:0.9rem;">Estatísticas Completas dos Atletas Presentes</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            <span class="card-sub">Ordenar por:</span>
+            <button type="button" class="small ${winnerModalSortKey === "goals" ? "primary" : ""}" onclick="setWinnerModalSort('${tr.id}', 'goals')">⚽ Golos</button>
+            <button type="button" class="small ${winnerModalSortKey === "assists" ? "primary" : ""}" onclick="setWinnerModalSort('${tr.id}', 'assists')">🎯 Assist.</button>
+            <button type="button" class="small ${winnerModalSortKey === "winPct" ? "primary" : ""}" onclick="setWinnerModalSort('${tr.id}', 'winPct')">% Vitórias</button>
+            <button type="button" class="small ${winnerModalSortKey === "trainings" ? "primary" : ""}" onclick="setWinnerModalSort('${tr.id}', 'trainings')">Presenças</button>
+          </div>
+        </div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
@@ -2537,7 +2858,27 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       document.getElementById("winnerDayModal").classList.add("open");
     }
 
+    function detectDeviceProfile() {
+      const ua = navigator.userAgent || "";
+      const isMobileUa = /Android|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      const isTabletUa = /iPad|Tablet/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const width = window.innerWidth || document.documentElement.clientWidth || 1200;
+      const hasTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+
+      let device = "desktop";
+      if (isMobileUa || width <= 680) {
+        device = "mobile";
+      } else if (isTabletUa || width <= 1024) {
+        device = "tablet";
+      }
+
+      document.documentElement.setAttribute("data-device", device);
+      document.documentElement.setAttribute("data-touch", hasTouch ? "1" : "0");
+      return { device, isMobileUa, isTabletUa, width, hasTouch };
+    }
+
     function renderAll() {
+      detectDeviceProfile();
       renderTournamentBranding();
       renderMp3Bar();
       renderGeral();
@@ -2850,6 +3191,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       const tbody = document.getElementById("presencasTableBody");
       if (!tbody) return;
       const filterVal = document.getElementById("presencasTeamFilter")?.value || "ALL";
+      const searchVal = normPlayerName(document.getElementById("presencasSearchInput")?.value || "");
       const { list, totalCompletedTrainings } = computePlayerStats();
 
       const subEl = document.getElementById("presencasSubtitle");
@@ -2859,9 +3201,12 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
       const filtered = list
         .filter(item => {
-          if (filterVal === "ALL") return true;
-          if (filterVal === "SEM_EQUIPA") return !item.player.team;
-          return item.player.team === filterVal;
+          const teamOk = filterVal === "ALL"
+            ? true
+            : (filterVal === "SEM_EQUIPA" ? !item.player.team : item.player.team === filterVal);
+          if (!teamOk) return false;
+          if (!searchVal) return true;
+          return normPlayerName(item.player.name).includes(searchVal) || normPlayerName(item.player.personal?.fullName).includes(searchVal);
         })
         .sort((a, b) => b.partPct - a.partPct || b.trainingsAttended - a.trainingsAttended || a.player.name.localeCompare(b.player.name, "pt"));
 
@@ -2891,14 +3236,63 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
           </tr>
         `;
       }).join("");
+
+      const mobileBox = document.getElementById("presencasMobileCards");
+      if (mobileBox) {
+        mobileBox.innerHTML = filtered.map(item => {
+          const roleBadges = [
+            item.player.isCoach ? `<span class="tag tag-xmas">Treinador</span>` : "",
+            item.player.isGk ? `<span class="tag">GR</span>` : "",
+            item.player.isInjured ? `<span class="tag tag-xmas">Lesionado</span>` : (!item.player.team ? `<span class="tag">Sem equipa</span>` : "")
+          ].filter(Boolean).join(" ");
+          return `
+            <div class="m-player-card">
+              <div class="m-player-top">
+                <div class="player-cell">
+                  ${playerAvatarHtml(item.player)}
+                  <div>
+                    <strong>${escapeHtmlAttr(item.player.name)}</strong> ${roleBadges}
+                    <div class="muted" style="font-size:0.72rem;">${escapeHtmlAttr(item.player.personal?.fullName || "")}</div>
+                  </div>
+                </div>
+                ${teamBadgeHtml(item.player.team)}
+              </div>
+              <div class="m-player-metrics" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                <div class="m-metric-box">
+                  <div class="m-metric-val">${item.trainingsAttended}</div>
+                  <div class="m-metric-lbl">Presenças</div>
+                </div>
+                <div class="m-metric-box">
+                  <div class="m-metric-val">${totalCompletedTrainings}</div>
+                  <div class="m-metric-lbl">Concluídos</div>
+                </div>
+                <div class="m-metric-box">
+                  <div class="m-metric-val">${item.partPct}%</div>
+                  <div class="m-metric-lbl">% Presenças</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("") || `<div class="card-sub">Nenhum atleta encontrado.</div>`;
+      }
     }
 
     function renderPlayersStats() {
       const filterTeam = document.getElementById("playerTeamFilter").value;
+      const searchVal = normPlayerName(document.getElementById("playerSearchInput")?.value || "");
       const { list } = computePlayerStats();
 
+      const maxGoals = Math.max(0, ...list.map(x => x.goals || 0));
+      const maxAssists = Math.max(0, ...list.map(x => x.assists || 0));
+      const maxWinPct = Math.max(0, ...list.filter(x => x.matchesPlayed > 0).map(x => x.winPct || 0));
+
       const filtered = list
-        .filter(item => filterTeam === "ALL" || item.player.team === filterTeam)
+        .filter(item => {
+          const teamOk = filterTeam === "ALL" || item.player.team === filterTeam;
+          if (!teamOk) return false;
+          if (!searchVal) return true;
+          return normPlayerName(item.player.name).includes(searchVal) || normPlayerName(item.player.personal?.fullName).includes(searchVal);
+        })
         .sort((a, b) => (b.goals + b.assists) - (a.goals + a.assists) || b.winPct - a.winPct);
 
       document.getElementById("playersStatsBody").innerHTML = filtered.map(item => {
@@ -2911,12 +3305,20 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
           item.player.isGk ? `<span class="tag">GR</span>` : ""
         ].filter(Boolean).join(" ") || `<span class="muted">Jogador</span>`;
 
+        const leaderChips = [
+          maxGoals > 0 && item.goals === maxGoals ? `<span class="leader-chip">⚽ Top</span>` : "",
+          maxAssists > 0 && item.assists === maxAssists ? `<span class="leader-chip assist">🎯 Top</span>` : "",
+          maxWinPct > 0 && item.matchesPlayed > 0 && item.winPct === maxWinPct ? `<span class="leader-chip win">% V</span>` : ""
+        ].filter(Boolean).join("");
+
         return `
           <tr>
             <td>
               <div class="player-cell">
                 ${playerAvatarHtml(item.player)}
-                <strong>${item.player.name}</strong>
+                <div>
+                  <strong>${item.player.name}</strong>${leaderChips}
+                </div>
               </div>
             </td>
             <td>${teamBadgeHtml(item.player.team)}</td>
@@ -2926,12 +3328,62 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
             <td class="num">${item.partPct}%</td>
             <td class="num"><strong>${item.winPct}%</strong></td>
             <td class="num"><strong>${item.goals}</strong></td>
-            <td class="num">${item.assists}</td>
+            <td class="num"><strong>${item.assists}</strong></td>
             <td class="num"><strong>${item.tournamentWins}</strong></td>
             <td>${formHtml}</td>
           </tr>
         `;
       }).join("");
+
+      const mobilePlayersBox = document.getElementById("playersStatsMobileCards");
+      if (mobilePlayersBox) {
+        mobilePlayersBox.innerHTML = filtered.map(item => {
+          const formHtml = item.recentForm.length > 0
+            ? `<div class="form-badges">${item.recentForm.map(f => `<span class="f-badge f-${f}">${f}</span>`).join("")}</div>`
+            : `<span class="muted">—</span>`;
+          const leaderChips = [
+            maxGoals > 0 && item.goals === maxGoals ? `<span class="leader-chip">⚽ Top</span>` : "",
+            maxAssists > 0 && item.assists === maxAssists ? `<span class="leader-chip assist">🎯 Top</span>` : "",
+            maxWinPct > 0 && item.matchesPlayed > 0 && item.winPct === maxWinPct ? `<span class="leader-chip win">% V</span>` : ""
+          ].filter(Boolean).join("");
+          return `
+            <div class="m-player-card">
+              <div class="m-player-top">
+                <div class="player-cell">
+                  ${playerAvatarHtml(item.player)}
+                  <div>
+                    <strong>${item.player.name}</strong>${leaderChips}
+                    <div class="muted" style="font-size:0.72rem;">${item.trainingsAttended} treinos · ${item.matchesPlayed} jogos (${item.partPct}%)</div>
+                  </div>
+                </div>
+                ${teamBadgeHtml(item.player.team)}
+              </div>
+              <div class="m-player-metrics">
+                <div class="m-metric-box">
+                  <div class="m-metric-val">${item.goals}</div>
+                  <div class="m-metric-lbl">Golos</div>
+                </div>
+                <div class="m-metric-box">
+                  <div class="m-metric-val">${item.assists}</div>
+                  <div class="m-metric-lbl">Assist.</div>
+                </div>
+                <div class="m-metric-box">
+                  <div class="m-metric-val">${item.winPct}%</div>
+                  <div class="m-metric-lbl">% Vitórias</div>
+                </div>
+                <div class="m-metric-box">
+                  <div class="m-metric-val">${item.tournamentWins}</div>
+                  <div class="m-metric-lbl">Vit. Torn.</div>
+                </div>
+              </div>
+              <div class="m-player-footer">
+                <span><strong>Tendência:</strong></span>
+                ${formHtml}
+              </div>
+            </div>
+          `;
+        }).join("") || `<div class="card-sub">Nenhum atleta encontrado.</div>`;
+      }
     }
 
     function renderTeamsRoster() {
@@ -3488,6 +3940,13 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       if (ev.key === "Escape") {
         document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
       }
+    });
+
+    window.addEventListener("resize", () => {
+      detectDeviceProfile();
+    });
+    window.addEventListener("orientationchange", () => {
+      detectDeviceProfile();
     });
 
     bootApp();
