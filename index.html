@@ -1126,6 +1126,23 @@
       text-decoration-color: currentColor;
     }
 
+
+    .kpi-athlete-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .kpi-athlete-row .avatar {
+      width: 40px;
+      height: 40px;
+      font-size: 0.85rem;
+    }
+    .kpi-athlete-row .kpi-link-btn {
+      margin-top: 0;
+      font-size: 1.25rem;
+    }
+
   </style>
 </head>
 <body>
@@ -1839,7 +1856,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v11";
+    const APP_BUILD_ID = "v12";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -1965,7 +1982,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
         }
       });
 
-      document.querySelectorAll(".team-logo-bar, #teamsRosterCards button, #teamsRosterCards label, #coachesRosterList button, #coachesRosterList label, #mp3TracksBox button.danger, #matchEventsList button.danger").forEach(ctrl => {
+      document.querySelectorAll(".team-logo-bar, #teamsRosterCards button:not(.avatar-btn), #teamsRosterCards label, #coachesRosterList button:not(.avatar-btn), #coachesRosterList label, #mp3TracksBox button.danger, #matchEventsList button.danger").forEach(ctrl => {
         ctrl.style.display = "none";
       });
     }
@@ -3323,15 +3340,15 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
         : `<div class="kpi-value" style="color:${leaderColor};">${escapeHtmlAttr(leader.team)}</div>`;
 
       const topScorerHtml = (topScorer && topScorer.goals > 0)
-        ? `<button type="button" class="kpi-link-btn" onclick="openPlayerProfileModal('${topScorer.player.id}')" title="Ver ficha de ${escapeHtmlAttr(topScorer.player.personal?.fullName || topScorer.player.name)}">${escapeHtmlAttr(topScorer.player.name)}</button>`
+        ? `<div class="kpi-athlete-row">${playerAvatarHtml(topScorer.player)}<button type="button" class="kpi-link-btn" onclick="openPlayerProfileModal('${topScorer.player.id}')" title="Ver ficha de ${escapeHtmlAttr(topScorer.player.personal?.fullName || topScorer.player.name)}">${escapeHtmlAttr(topScorer.player.name)}</button></div>`
         : `<div class="kpi-value">—</div>`;
 
       const topAssistHtml = (topAssist && topAssist.assists > 0)
-        ? `<button type="button" class="kpi-link-btn" onclick="openPlayerProfileModal('${topAssist.player.id}')" title="Ver ficha de ${escapeHtmlAttr(topAssist.player.personal?.fullName || topAssist.player.name)}">${escapeHtmlAttr(topAssist.player.name)}</button>`
+        ? `<div class="kpi-athlete-row">${playerAvatarHtml(topAssist.player)}<button type="button" class="kpi-link-btn" onclick="openPlayerProfileModal('${topAssist.player.id}')" title="Ver ficha de ${escapeHtmlAttr(topAssist.player.personal?.fullName || topAssist.player.name)}">${escapeHtmlAttr(topAssist.player.name)}</button></div>`
         : `<div class="kpi-value">—</div>`;
 
       const bestGkHtml = bestGk
-        ? `<button type="button" class="kpi-link-btn" onclick="openPlayerProfileModal('${bestGk.player.id}')" title="Ver ficha de ${escapeHtmlAttr(bestGk.player.personal?.fullName || bestGk.player.name)}">${escapeHtmlAttr(bestGk.player.name)}</button>`
+        ? `<div class="kpi-athlete-row">${playerAvatarHtml(bestGk.player)}<button type="button" class="kpi-link-btn" onclick="openPlayerProfileModal('${bestGk.player.id}')" title="Ver ficha de ${escapeHtmlAttr(bestGk.player.personal?.fullName || bestGk.player.name)}">${escapeHtmlAttr(bestGk.player.name)}</button></div>`
         : `<div class="kpi-value">—</div>`;
 
       document.getElementById("geralKpis").innerHTML = `
