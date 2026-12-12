@@ -1856,7 +1856,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v12";
+    const APP_BUILD_ID = "v13";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -4158,6 +4158,136 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
             }
           });
         }
+      }
+
+      // Sync "Golos & Assistências" sheet into training match events
+      let eventsSynced = 0;
+      const gaSheetName = wb.SheetNames.find(s => normPlayerName(s).includes("golos") && normPlayerName(s).includes("assistencias"));
+      if (gaSheetName) {
+        const gaRows = XLSX.utils.sheet_to_json(wb.Sheets[gaSheetName], { header: 1, raw: true });
+        const gaHdrIdx = gaRows.findIndex(r => Array.isArray(r) && r.some(c => normPlayerName(c) === "atleta") && r.some(c => normPlayerName(c) === "tipo"));
+        if (gaHdrIdx !== -1) {
+          const gaHdr = gaRows[gaHdrIdx].map(c => normPlayerName(c));
+          const colTr = gaHdr.findIndex(h => h.includes("treino"));
+          const colGame = gaHdr.findIndex(h => h.includes("jogo"));
+          const colTeam = gaHdr.findIndex(h => h.includes("equipa"));
+          const colType = gaHdr.findIndex(h => h.includes("tipo"));
+          const colAth = gaHdr.findIndex(h => h.includes("atleta"));
+          const colQty = gaHdr.findIndex(h => h.includes("qtd") || h.includes("quant"));
+
+          const eventsByTrGame = new Map();
+          const aliasMap = { "santiago": "santi", "santi": "santiago" };
+
+          for (let i = gaHdrIdx + 1; i < gaRows.length; i++) {
+            const r = gaRows[i];
+            if (!Array.isArray(r)) continue;
+            const trRaw = colTr >= 0 ? String(r[colTr] || "").trim() : "";
+            const gNum = colGame >= 0 ? extractGameNumber(r[colGame]) : null;
+            const teamMapped = colTeam >= 0 ? mapTeamName(String(r[colTeam] || "").trim()) : "";
+            const typeRaw = colType >= 0 ? normPlayerName(r[colType]) : "";
+            const athRaw = colAth >= 0 ? String(r[colAth] || "").trim() : "";
+            const qtyRaw = colQty >= 0 ? Number(r[colQty]) : 1;
+            const qty = (!isNaN(qtyRaw) && qtyRaw > 0) ? Math.floor(qtyRaw) : 1;
+
+            if (!trRaw || !gNum || !athRaw) continue;
+
+            const normTr = normPlayerName(trRaw.replace(/\//g, "-"));
+            const trMatch = state.trainings.find(t => {
+              const tn = normPlayerName(t.name);
+              return tn === normTr || tn === normPlayerName("treino " + normTr) || tn.replace(/^treino\s+/, "") === normTr;
+            });
+            if (!trMatch) continue;
+
+            const nAth = normPlayerName(athRaw);
+            const pMatch = state.players.find(p => {
+              const pn = normPlayerName(p.name);
+              const pf = normPlayerName(p.personal?.fullName);
+              return pn === nAth || pf === nAth || aliasMap[pn] === nAth || aliasMap[nAth] === pn;
+            });
+            if (!pMatch) continue;
+
+            const isGoal = typeRaw.startsWith("gol");
+            const isAssist = typeRaw.startsWith("assist");
+            if (!isGoal && !isAssist) continue;
+            const evType = isGoal ? "goal" : "assist";
+            const evTeam = teamMapped || pMatch.team || "";
+
+            const key = `${trMatch.id}__${gNum}`;
+            if (!eventsByTrGame.has(key)) {
+              eventsByTrGame.set(key, []);
+            }
+            const arr = eventsByTrGame.get(key);
+            for (let k = 0; k < qty; k++) {
+              arr.push({
+                id: `ev_xlsx_${trMatch.id}_${gNum}_${i}_${k}`,
+                team: evTeam,
+                playerId: pMatch.id,
+                type: evType
+              });
+              eventsSynced++;
+            }
+          }
+
+          state.trainings.forEach(trObj => {
+            trObj.matches.forEach(m => {
+              const key = `${trObj.id}__${m.game}`;
+              if (eventsByTrGame.has(key)) {
+                m.events = eventsByTrGame.get(key);
+              }
+            });
+          });
+        }
+      }
+
+      // Sync "Penáltis" sheet if present
+      let pensSynced = 0;
+      const penSheetName = wb.SheetNames.find(s => normPlayerName(s).includes("penalt"));
+      if (penSheetName) {
+        const penRows = XLSX.utils.sheet_to_json(wb.Sheets[penSheetName], { header: 1, raw: true });
+        const penHdrIdx = penRows.findIndex(r => Array.isArray(r) && r.some(c => normPlayerName(c).includes("treino")) && r.some(c => normPlayerName(c).includes("pens")));
+        if (penHdrIdx !== -1) {
+          const penHdr = penRows[penHdrIdx].map(c => normPlayerName(c));
+          const colTr = penHdr.findIndex(h => h.includes("treino"));
+          const colT1 = penHdr.findIndex(h => h.includes("equipa 1") || h === "equipa1");
+          const pCols = [];
+          penHdr.forEach((h, idx) => { if (h.includes("pens")) pCols.push(idx); });
+          if (pCols.length >= 2) {
+            for (let i = penHdrIdx + 1; i < penRows.length; i++) {
+              const r = penRows[i];
+              if (!Array.isArray(r)) continue;
+              const trRaw = colTr >= 0 ? String(r[colTr] || "").trim() : "";
+              if (!trRaw) continue;
+              const p1 = parseScoreCell(r[pCols[0]]);
+              const p2 = parseScoreCell(r[pCols[1]]);
+              if (p1 === null || p2 === null) continue;
+
+              const normTr = normPlayerName(trRaw.replace(/\//g, "-"));
+              const trMatch = state.trainings.find(t => {
+                const tn = normPlayerName(t.name);
+                return tn === normTr || tn === normPlayerName("treino " + normTr) || tn.replace(/^treino\s+/, "") === normTr;
+              });
+              if (!trMatch) continue;
+
+              const t1Mapped = colT1 >= 0 ? mapTeamName(String(r[colT1] || "").trim()) : "Sintrense Vermelho";
+              if (t1Mapped === "Sintrense Amarelo") {
+                trMatch.penalties = { a: p2, b: p1 };
+              } else {
+                trMatch.penalties = { a: p1, b: p2 };
+              }
+              pensSynced++;
+            }
+          }
+        }
+      }
+
+      if ((eventsSynced > 0 || pensSynced > 0) && importedCount === 0 && personalUpdated === 0 && attendanceSynced === 0) {
+        state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+        const srcTxt = sourceLabel ? ` [${sourceLabel.replace(/^\.\//, "")}]` : "";
+        if (typeof isOrganizerUnlocked !== "undefined" && isOrganizerUnlocked) persistState();
+        else updateSyncPill("ok", `GitHub${srcTxt} (${eventsSynced} eventos) · ${state.lastSync}`);
+        renderAll();
+        if (!silent) showToast(`Sincronizados ${eventsSynced} golos/assistências!`);
+        return;
       }
 
       if (personalUpdated > 0 && importedCount === 0) {
