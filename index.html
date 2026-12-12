@@ -1856,7 +1856,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v13";
+    const APP_BUILD_ID = "v15";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -2212,6 +2212,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
     async function loadRepoWorkbook() {
       const candidates = [
         "./dados.xlsx", "./dados.xls",
+        "./Champions da Carreirinha.xlsx",
         "./champions.xlsx", "./champions.xls",
         "./resultados.xlsx", "./resultados.xls",
         "./Ficha Atletas Sintrense S17 B.xlsx",
@@ -4162,7 +4163,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
       // Sync "Golos & Assistências" sheet into training match events
       let eventsSynced = 0;
-      const gaSheetName = wb.SheetNames.find(s => normPlayerName(s).includes("golos") && normPlayerName(s).includes("assistencias"));
+      const gaSheetName = wb.SheetNames.find(s => { const ns = normPlayerName(s); return (ns.includes("golos") && ns.includes("assistencias")) || ns.includes("marcadores"); });
       if (gaSheetName) {
         const gaRows = XLSX.utils.sheet_to_json(wb.Sheets[gaSheetName], { header: 1, raw: true });
         const gaHdrIdx = gaRows.findIndex(r => Array.isArray(r) && r.some(c => normPlayerName(c) === "atleta") && r.some(c => normPlayerName(c) === "tipo"));
@@ -4283,7 +4284,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       if ((eventsSynced > 0 || pensSynced > 0) && importedCount === 0 && personalUpdated === 0 && attendanceSynced === 0) {
         state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
         const srcTxt = sourceLabel ? ` [${sourceLabel.replace(/^\.\//, "")}]` : "";
-        if (typeof isOrganizerUnlocked !== "undefined" && isOrganizerUnlocked) persistState();
+        if (!READ_ONLY_MODE) persistState();
         else updateSyncPill("ok", `GitHub${srcTxt} (${eventsSynced} eventos) · ${state.lastSync}`);
         renderAll();
         if (!silent) showToast(`Sincronizados ${eventsSynced} golos/assistências!`);
@@ -4293,7 +4294,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       if (personalUpdated > 0 && importedCount === 0) {
         state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
         const srcTxt = sourceLabel ? ` [${sourceLabel.replace(/^\.\//, "")}]` : "";
-        if (isOrganizerUnlocked) persistState();
+        if (!READ_ONLY_MODE) persistState();
         else updateSyncPill("ok", `GitHub${srcTxt} (${personalUpdated} fichas) · ${state.lastSync}`);
         renderAll();
         if (!silent) showToast(`Atualizadas ${personalUpdated} ficha(s) pessoais!`);
@@ -4302,7 +4303,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       if (attendanceSynced > 0 && importedCount === 0 && personalUpdated === 0) {
         state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
         const srcTxt = sourceLabel ? ` [${sourceLabel.replace(/^\.\//, "")}]` : "";
-        if (typeof isOrganizerUnlocked !== "undefined" && isOrganizerUnlocked) persistState();
+        if (!READ_ONLY_MODE) persistState();
         else updateSyncPill("ok", `GitHub${srcTxt} (${attendanceSynced} presenças) · ${state.lastSync}`);
         renderAll();
         if (!silent) showToast(`Presenças sincronizadas em ${attendanceSynced} treino(s)!`);
@@ -4312,10 +4313,10 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       if (importedCount > 0) {
         state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
         const srcTxt = sourceLabel ? ` [${sourceLabel.replace(/^\.\//, "")}]` : "";
-        if (isOrganizerUnlocked) {
+        if (!READ_ONLY_MODE) {
           persistState();
         } else {
-          updateSyncPill("ok", `GitHub${srcTxt} (${importedCount} abas) · ${state.lastSync}`);
+          updateSyncPill("ok", `GitHub${srcTxt} (${importedCount} abas, ${eventsSynced} golos/assist.) · ${state.lastSync}`);
         }
         renderAll();
         if (!silent) showToast(`Importadas ${importedCount} aba(s) com resultados!`);
@@ -4357,7 +4358,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
         return;
       }
 
-      if (isOrganizerUnlocked) {
+      if (!READ_ONLY_MODE) {
         state.driveUrl = rawUrl;
         persistState();
       }
