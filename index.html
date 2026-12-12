@@ -2811,11 +2811,27 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
           if (!rawName || rawName.toLowerCase().startsWith("média") || rawName.toLowerCase().startsWith("mínimo") || rawName.toLowerCase().startsWith("máximo")) continue;
 
           const nFull = normPlayerName(rawName);
-          let targetP = state.players.find(p => normPlayerName(p.personal?.fullName) === nFull || normPlayerName(p.name) === nFull);
+          const aliasMap = {
+            "santiago": "santi",
+            "santi": "santiago"
+          };
+          const tokens = nFull.split(/\s+/).filter(Boolean);
+          const expandedNames = new Set([nFull]);
+          tokens.forEach(tk => {
+            if (aliasMap[tk]) expandedNames.add(aliasMap[tk]);
+          });
+
+          let targetP = state.players.find(p => {
+            const pFull = normPlayerName(p.personal?.fullName);
+            const pShort = normPlayerName(p.name);
+            return expandedNames.has(pFull) || expandedNames.has(pShort);
+          });
           if (!targetP) {
             targetP = state.players.find(p => {
               const pn = normPlayerName(p.name);
-              return pn && (nFull.startsWith(pn + " ") || nFull.endsWith(" " + pn) || nFull === pn);
+              if (!pn) return false;
+              const candidates = [pn, ...(aliasMap[pn] ? [aliasMap[pn]] : [])];
+              return candidates.some(cand => nFull.startsWith(cand + " ") || nFull.endsWith(" " + cand) || nFull === cand);
             });
           }
 
