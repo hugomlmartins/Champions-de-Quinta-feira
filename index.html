@@ -1412,7 +1412,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
             events: []
           })),
           penalties: isFirst ? { a: 8, b: 9 } : { a: null, b: null },
-          presentPlayerIds: isFirst ? players.map(p => p.id) : [],
+          presentPlayerIds: isFirst ? players.filter(p => !["p_ruben", "p_kerem", "p_vale"].includes(p.id)).map(p => p.id) : [],
           winnerPhoto: ""
         };
       });
@@ -2946,18 +2946,27 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
             if (aliasMap[tk]) expandedNames.add(aliasMap[tk]);
           });
 
-          let targetP = state.players.find(p => {
-            const pFull = normPlayerName(p.personal?.fullName);
-            const pShort = normPlayerName(p.name);
-            return expandedNames.has(pFull) || expandedNames.has(pShort);
-          });
-          if (!targetP) {
+          let targetP = null;
+          if (nFull === "miguel silva") {
+            targetP = state.players.find(p => p.id === "p_miguel") || null;
+          } else if (nFull === "miguel miranda") {
+            targetP = state.players.find(p => normPlayerName(p.personal?.fullName) === "miguel miranda") || null;
+          } else {
             targetP = state.players.find(p => {
-              const pn = normPlayerName(p.name);
-              if (!pn) return false;
-              const candidates = [pn, ...(aliasMap[pn] ? [aliasMap[pn]] : [])];
-              return candidates.some(cand => nFull.startsWith(cand + " ") || nFull.endsWith(" " + cand) || nFull === cand);
+              if (p.id === "p_miguel") return false;
+              const pFull = normPlayerName(p.personal?.fullName);
+              const pShort = normPlayerName(p.name);
+              return expandedNames.has(pFull) || expandedNames.has(pShort);
             });
+            if (!targetP) {
+              targetP = state.players.find(p => {
+                if (p.id === "p_miguel") return false;
+                const pn = normPlayerName(p.name);
+                if (!pn || pn === "miguel") return false;
+                const candidates = [pn, ...(aliasMap[pn] ? [aliasMap[pn]] : [])];
+                return candidates.some(cand => nFull.startsWith(cand + " ") || nFull.endsWith(" " + cand) || nFull === cand);
+              });
+            }
           }
 
 
@@ -2989,6 +2998,80 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
         }
       });
 
+      // Also sync attendance ("Plantéis & Presenças") per training date column
+      let attendanceSynced = 0;
+      const attSheetName = wb.SheetNames.find(s => {
+        const ns = normPlayerName(s);
+        return ns.includes("planteis") || ns.includes("presencas");
+      });
+      if (attSheetName) {
+        const attRows = XLSX.utils.sheet_to_json(wb.Sheets[attSheetName], { header: 1, raw: true });
+        const attHdrIdx = attRows.findIndex(r => Array.isArray(r) && r.some(c => normPlayerName(c) === "atleta"));
+        if (attHdrIdx !== -1) {
+          const attHdr = attRows[attHdrIdx].map(c => String(c || "").trim());
+          const dateCols = [];
+          attHdr.forEach((h, colIdx) => {
+            if (!h) return;
+            let cleanLabel = h;
+            if (h instanceof Date && !isNaN(h)) {
+              const dd = String(h.getUTCDate()).padStart(2, "0");
+              const mm = String(h.getUTCMonth() + 1).padStart(2, "0");
+              const yy = String(h.getUTCFullYear()).slice(-2);
+              cleanLabel = `${dd}-${mm}-${yy}`;
+            }
+            const normCol = normPlayerName(String(cleanLabel).replace(/\//g, "-"));
+            const trMatch = state.trainings.find(t => {
+              const tn = normPlayerName(t.name);
+              return tn === normCol || tn === normPlayerName("treino " + normCol) || tn.replace(/^treino\s+/, "") === normCol;
+            });
+            if (trMatch) {
+              dateCols.push({ colIdx, training: trMatch });
+            }
+          });
+
+          const presentByTr = new Map();
+          dateCols.forEach(dc => presentByTr.set(dc.training.id, new Set()));
+
+          for (let i = attHdrIdx + 1; i < attRows.length; i++) {
+            const r = attRows[i];
+            if (!Array.isArray(r) || !r[0]) continue;
+            const rawAth = String(r[0]).trim();
+            const nAth = normPlayerName(rawAth);
+            if (!nAth || nAth.startsWith("total") || nAth.startsWith("media") || nAth.startsWith("média")) continue;
+
+            const aliasMap = { "santiago": "santi", "santi": "santiago" };
+            const pMatch = state.players.find(p => {
+              const pn = normPlayerName(p.name);
+              const pf = normPlayerName(p.personal?.fullName);
+              return pn === nAth || pf === nAth || aliasMap[pn] === nAth || aliasMap[nAth] === pn;
+            });
+            if (!pMatch) continue;
+
+            dateCols.forEach(dc => {
+              const rawCell = r[dc.colIdx];
+              if (rawCell === undefined || rawCell === null || String(rawCell).trim() === "") return;
+              const cellStr = String(rawCell).trim().toLowerCase();
+              const isPresent = ["sim", "s", "yes", "y", "true", "1", "x"].includes(cellStr);
+              const isAbsent = ["nao", "não", "n", "no", "false", "0"].includes(cellStr);
+              const idSet = presentByTr.get(dc.training.id);
+              if (isPresent) {
+                idSet.add(pMatch.id);
+              } else if (isAbsent) {
+                idSet.delete(pMatch.id);
+              }
+            });
+          }
+
+          presentByTr.forEach((idSet, trId) => {
+            const trObj = state.trainings.find(t => t.id === trId);
+            if (trObj) {
+              trObj.presentPlayerIds = Array.from(idSet);
+              attendanceSynced++;
+            }
+          });
+        }
+      }
+
       if (personalUpdated > 0 && importedCount === 0) {
         state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
         const srcTxt = sourceLabel ? ` [${sourceLabel.replace(/^\.\//, "")}]` : "";
@@ -2996,6 +3079,16 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
         else updateSyncPill("ok", `GitHub${srcTxt} (${personalUpdated} fichas) · ${state.lastSync}`);
         renderAll();
         if (!silent) showToast(`Atualizadas ${personalUpdated} ficha(s) pessoais!`);
+      }
+
+      if (attendanceSynced > 0 && importedCount === 0 && personalUpdated === 0) {
+        state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+        const srcTxt = sourceLabel ? ` [${sourceLabel.replace(/^\.\//, "")}]` : "";
+        if (typeof isOrganizerUnlocked !== "undefined" && isOrganizerUnlocked) persistState();
+        else updateSyncPill("ok", `GitHub${srcTxt} (${attendanceSynced} presenças) · ${state.lastSync}`);
+        renderAll();
+        if (!silent) showToast(`Presenças sincronizadas em ${attendanceSynced} treino(s)!`);
+        return;
       }
 
       if (importedCount > 0) {
