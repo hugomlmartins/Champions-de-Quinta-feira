@@ -1098,6 +1098,34 @@
       border: 1px solid var(--border-strong);
     }
 
+  
+    .kpi-link-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 4px 0 0 0;
+      font-family: inherit;
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 255, 255, 0.22);
+      text-underline-offset: 4px;
+      transition: transform 0.14s ease, opacity 0.14s ease, text-decoration-color 0.14s ease;
+    }
+    .kpi-link-btn:hover {
+      transform: translateX(2px);
+      opacity: 0.92;
+      text-decoration-color: currentColor;
+    }
+
   </style>
 </head>
 <body>
@@ -1811,7 +1839,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v10";
+    const APP_BUILD_ID = "v11";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -2099,17 +2127,48 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
           });
         }
 
-        if (media.playerPhotos && typeof media.playerPhotos === "object") {
+        const rawPlayerPhotos =
+          (media.playerPhotos && typeof media.playerPhotos === "object" && !Array.isArray(media.playerPhotos))
+            ? media.playerPhotos
+            : ((media.photos && typeof media.photos === "object" && !Array.isArray(media.photos)) ? media.photos : null);
+
+        if (rawPlayerPhotos || Array.isArray(media.players)) {
           const byNormName = new Map();
-          Object.entries(media.playerPhotos).forEach(([k, v]) => {
-            if (v) byNormName.set(normalizePhotoName(k), String(v));
-          });
+          const aliasMap = { "santi": "santiago", "santiago": "santi" };
+
+          const registerPhoto = (rawKey, rawUrl) => {
+            if (!rawKey || !rawUrl) return;
+            const cleanUrl = String(rawUrl).trim();
+            if (!cleanUrl) return;
+            const normK = normalizePhotoName(rawKey);
+            if (!normK) return;
+            byNormName.set(normK, cleanUrl);
+            if (aliasMap[normK]) {
+              byNormName.set(aliasMap[normK], cleanUrl);
+            }
+          };
+
+          if (rawPlayerPhotos) {
+            Object.entries(rawPlayerPhotos).forEach(([k, v]) => registerPhoto(k, v));
+          }
+          if (Array.isArray(media.players)) {
+            media.players.forEach(entry => {
+              if (!entry || typeof entry !== "object") return;
+              const url = entry.photo || entry.url || entry.image || entry.img || "";
+              registerPhoto(entry.name, url);
+              registerPhoto(entry.fullName, url);
+            });
+          }
 
           state.players.forEach(p => {
-            if (p.photo) return;
             const normP = normalizePhotoName(p.name);
-            if (byNormName.has(normP)) {
-              p.photo = appendCacheBust(byNormName.get(normP));
+            const normFull = normalizePhotoName(p.personal?.fullName || "");
+            const candidates = [normP, aliasMap[normP], normFull].filter(Boolean);
+            for (const cand of candidates) {
+              if (byNormName.has(cand)) {
+                p.photo = appendCacheBust(byNormName.get(cand));
+                break;
+              }
             }
           });
         }
@@ -2572,7 +2631,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       listEl.innerHTML = coaches.map(c => {
         const initials = c.name.split(" ").map(s => s[0]).join("").slice(0, 2).toUpperCase();
         const avatarHtml = c.photo
-          ? `<img class="avatar" src="${c.photo}" alt="${c.name}" />`
+          ? `<img class="avatar" src="${c.photo}" alt="${c.name}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-grid';" /><span class="avatar" style="display:none;">${initials}</span>`
           : `<span class="avatar">${initials}</span>`;
         return `
           <div class="att-player">
@@ -2675,7 +2734,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
     function playerAvatarHtml(player, clickable = true) {
       const initials = (player.name || "?").split(" ").filter(Boolean).map(s => s[0]).join("").slice(0, 2).toUpperCase();
       const inner = player.photo
-        ? `<img class="avatar" src="${player.photo}" alt="${escapeHtmlAttr(player.name)}" />`
+        ? `<img class="avatar" src="${player.photo}" alt="${escapeHtmlAttr(player.name)}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='inline-grid';" /><span class="avatar" style="display:none;">${initials}</span>`
         : `<span class="avatar">${initials}</span>`;
       if (!clickable || !player?.id) return inner;
       return `<button type="button" class="avatar-btn" onclick="event.stopPropagation(); openPlayerProfileModal('${player.id}')" title="Ver ficha de ${escapeHtmlAttr(player.personal?.fullName || player.name)}">${inner}</button>`;
@@ -3259,25 +3318,41 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       const gks = pStats.filter(x => x.player.isGk && x.matchesPlayed > 0).sort((a, b) => a.gkAvg - b.gkAvg);
       const bestGk = gks[0];
 
+      const leaderBtnHtml = TEAMS.includes(leader.team)
+        ? `<button type="button" class="kpi-link-btn" style="color:${leaderColor};" onclick="openTeamStatsModal('${escapeHtmlAttr(leader.team)}')" title="Ver estatísticas da equipa ${escapeHtmlAttr(leader.team)}">${escapeHtmlAttr(leader.team)}</button>`
+        : `<div class="kpi-value" style="color:${leaderColor};">${escapeHtmlAttr(leader.team)}</div>`;
+
+      const topScorerHtml = (topScorer && topScorer.goals > 0)
+        ? `<button type="button" class="kpi-link-btn" onclick="openPlayerProfileModal('${topScorer.player.id}')" title="Ver ficha de ${escapeHtmlAttr(topScorer.player.personal?.fullName || topScorer.player.name)}">${escapeHtmlAttr(topScorer.player.name)}</button>`
+        : `<div class="kpi-value">—</div>`;
+
+      const topAssistHtml = (topAssist && topAssist.assists > 0)
+        ? `<button type="button" class="kpi-link-btn" onclick="openPlayerProfileModal('${topAssist.player.id}')" title="Ver ficha de ${escapeHtmlAttr(topAssist.player.personal?.fullName || topAssist.player.name)}">${escapeHtmlAttr(topAssist.player.name)}</button>`
+        : `<div class="kpi-value">—</div>`;
+
+      const bestGkHtml = bestGk
+        ? `<button type="button" class="kpi-link-btn" onclick="openPlayerProfileModal('${bestGk.player.id}')" title="Ver ficha de ${escapeHtmlAttr(bestGk.player.personal?.fullName || bestGk.player.name)}">${escapeHtmlAttr(bestGk.player.name)}</button>`
+        : `<div class="kpi-value">—</div>`;
+
       document.getElementById("geralKpis").innerHTML = `
         <div class="kpi-card">
           <div class="kpi-label">Líder da Geral</div>
-          <div class="kpi-value" style="color:${leaderColor};">${leader.team}</div>
+          <div>${leaderBtnHtml}</div>
           <div class="kpi-meta">${leader.pts} pts · ${leader.firsts} vitórias de treino</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Melhor Marcador</div>
-          <div class="kpi-value">${topScorer && topScorer.goals > 0 ? topScorer.player.name : "—"}</div>
+          <div>${topScorerHtml}</div>
           <div class="kpi-meta">${topScorer ? topScorer.goals : 0} golos registados</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Mais Assistências</div>
-          <div class="kpi-value">${topAssist && topAssist.assists > 0 ? topAssist.player.name : "—"}</div>
+          <div>${topAssistHtml}</div>
           <div class="kpi-meta">${topAssist ? topAssist.assists : 0} assistências</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">GR Menos Batido</div>
-          <div class="kpi-value">${bestGk ? bestGk.player.name : "—"}</div>
+          <div>${bestGkHtml}</div>
           <div class="kpi-meta">${bestGk ? `${bestGk.gkAvg.toFixed(2)} GS/jogo (${bestGk.cleanSheetsGk} CS)` : "Sem jogos registados"}</div>
         </div>
       `;
