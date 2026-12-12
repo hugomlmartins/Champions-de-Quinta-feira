@@ -582,6 +582,112 @@
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
     }
 
+
+    .avatar-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .avatar-btn:hover {
+      transform: scale(1.07);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+    .modal-close-x {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      font-weight: 800;
+      line-height: 1;
+      padding: 0;
+    }
+    .profile-hero {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .profile-hero .avatar {
+      width: 58px;
+      height: 58px;
+      font-size: 1.15rem;
+    }
+    .profile-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 600px) {
+      .profile-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .profile-kpi {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      text-align: center;
+    }
+    .profile-kpi .k-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .profile-kpi .k-lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .profile-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 600px) {
+      .profile-info-grid { grid-template-columns: 1fr; }
+    }
+    .profile-field {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+    .profile-field label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .profile-field .p-static {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .injury-alert {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+    }
+
     .modal-header {
       display: flex;
       align-items: center;
@@ -732,6 +838,7 @@
       <button class="tab-btn active" data-tab="geral" onclick="switchTab('geral')">🏆 Classificação Geral</button>
       <button class="tab-btn" data-tab="treino" onclick="switchTab('treino')">📅 Treinos & Jogos</button>
       <button class="tab-btn" data-tab="atletas" onclick="switchTab('atletas')">📊 Estatísticas Individuais</button>
+      <button class="tab-btn" data-tab="presencas" onclick="switchTab('presencas')">✅ Presenças</button>
       <button class="tab-btn" data-tab="equipas" onclick="switchTab('equipas')">👥 Equipas & Plantéis</button>
       <button class="tab-btn" data-tab="campeas" onclick="switchTab('campeas')">📸 Galeria de Campeões</button>
     </nav>
@@ -937,6 +1044,7 @@
               <option value="Sintrense Amarelo">Sintrense Amarelo</option>
               <option value="Sintrense Vermelho">Sintrense Vermelho</option>
               <option value="Sintrense Verde">Sintrense Verde</option>
+              <option value="SEM_EQUIPA">Sem equipa / Lesão</option>
             </select>
             <button class="small primary" id="btnNewPlayer" onclick="openNewPlayerModal()">+ Novo Atleta</button>
           </div>
@@ -959,6 +1067,43 @@
               </tr>
             </thead>
             <tbody id="playersStatsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3B: PRESENÇAS -->
+    <section class="tab-panel" id="tab-presencas">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">✅ Presenças nos Treinos / Torneios Concluídos</div>
+            <div class="card-sub" id="presencasSubtitle">Percentagem calculada sobre o total de treinos concluídos</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <select id="presencasTeamFilter" onchange="renderPresencasTab()">
+              <option value="ALL">Todas as equipas</option>
+              <option value="Sintrense Amarelo">Sintrense Amarelo</option>
+              <option value="Sintrense Vermelho">Sintrense Vermelho</option>
+              <option value="Sintrense Verde">Sintrense Verde</option>
+              <option value="SEM_EQUIPA">Sem equipa / Lesão</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Atleta</th>
+                <th>Equipa</th>
+                <th class="center">Função</th>
+                <th class="num">Presenças</th>
+                <th class="num">Treinos Concluídos</th>
+                <th class="num">% Presenças</th>
+              </tr>
+            </thead>
+            <tbody id="presencasTableBody"></tbody>
           </table>
         </div>
       </div>
@@ -1141,6 +1286,20 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
     </div>
   </div>
 
+  <!-- MODAL: FICHA DO JOGADOR -->
+  <div class="modal-backdrop" id="playerProfileModal" onclick="if (event.target === this) closeModal('playerProfileModal')">
+    <div class="modal" style="max-width: 580px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="profileModalTitle">Ficha do Jogador</h3>
+          <p class="card-sub" id="profileModalSub">Desempenho e informações pessoais</p>
+        </div>
+        <button class="small modal-close-x" onclick="closeModal('playerProfileModal')" title="Fechar modal" aria-label="Fechar modal">✕</button>
+      </div>
+      <div id="playerProfileBody"></div>
+    </div>
+  </div>
+
   <!-- MODAL: NOVO ATLETA -->
   <div class="modal-backdrop" id="playerModal">
     <div class="modal">
@@ -1210,34 +1369,423 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     function buildDefaultState() {
       const players = [
-        { id: "p_braz", name: "Braz", team: "Sintrense Vermelho", isGk: true, isCoach: false, photo: "" },
-        { id: "p_parracho", name: "Parracho", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
-        { id: "p_saramago", name: "Saramago", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
-        { id: "p_santi", name: "Santi", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
-        { id: "p_ruben", name: "Ruben", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
-        { id: "p_rui", name: "Rui", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
-        { id: "p_rodrigo", name: "Rodrigo", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
-        { id: "p_diogo", name: "Diogo", team: "Sintrense Vermelho", isGk: false, isCoach: false, photo: "" },
-
-        { id: "p_duarte", name: "Duarte", team: "Sintrense Amarelo", isGk: true, isCoach: false, photo: "" },
-        { id: "p_ruan", name: "Ruan", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
-        { id: "p_teixeira", name: "Teixeira", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
-        { id: "p_braulio", name: "Bráulio", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
-        { id: "p_pires", name: "Pires", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
-        { id: "p_antonio", name: "António", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
-        { id: "p_trindade", name: "Trindade", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
-        { id: "p_rebocho", name: "Rebocho", team: "Sintrense Amarelo", isGk: false, isCoach: false, photo: "" },
-
-        { id: "p_miguel", name: "Miguel", team: "Sintrense Verde", isGk: true, isCoach: false, photo: "" },
-        { id: "p_melo", name: "Melo", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
-        { id: "p_samir", name: "Samir", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
-        { id: "p_kerem", name: "Kerem", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
-        { id: "p_paredes", name: "Paredes", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
-        { id: "p_silvestre", name: "Silvestre", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
-        { id: "p_vale", name: "Vale", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
-        { id: "p_passarinho", name: "Passarinho", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" },
-        { id: "p_senica", name: "Sénica", team: "Sintrense Verde", isGk: false, isCoach: false, photo: "" }
-      ];
+        {
+                "id": "p_braz",
+                "name": "Braz",
+                "team": "Sintrense Vermelho",
+                "isGk": true,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "André Braz",
+                        "dob": "2011-03-18",
+                        "height": 1.75,
+                        "weight": 66.65
+                }
+        },
+        {
+                "id": "p_parracho",
+                "name": "Parracho",
+                "team": "Sintrense Vermelho",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Parracho",
+                        "dob": "2011-11-23",
+                        "height": 1.77,
+                        "weight": 70.1
+                }
+        },
+        {
+                "id": "p_saramago",
+                "name": "Saramago",
+                "team": "Sintrense Vermelho",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Eduardo Saramago",
+                        "dob": "2011-04-20",
+                        "height": 1.85,
+                        "weight": 81.35
+                }
+        },
+        {
+                "id": "p_santi",
+                "name": "Santi",
+                "team": "Sintrense Vermelho",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Santiago",
+                        "dob": "2011-08-31",
+                        "height": 1.61,
+                        "weight": 61.55
+                }
+        },
+        {
+                "id": "p_ruben",
+                "name": "Ruben",
+                "team": "Sintrense Vermelho",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Rúben Reis",
+                        "dob": "2011-02-06",
+                        "height": 1.63,
+                        "weight": 44.0
+                }
+        },
+        {
+                "id": "p_rui",
+                "name": "Rui",
+                "team": "Sintrense Vermelho",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Rui Dias",
+                        "dob": "2011-10-18",
+                        "height": 1.72,
+                        "weight": 61.8
+                }
+        },
+        {
+                "id": "p_rodrigo",
+                "name": "Rodrigo",
+                "team": "Sintrense Vermelho",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Rodrigo Duarte",
+                        "dob": "2011-09-20",
+                        "height": 1.8,
+                        "weight": 65.6
+                }
+        },
+        {
+                "id": "p_diogo",
+                "name": "Diogo",
+                "team": "Sintrense Vermelho",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Diogo Marques",
+                        "dob": "2011-03-10",
+                        "height": 1.76,
+                        "weight": 61.0
+                }
+        },
+        {
+                "id": "p_duarte",
+                "name": "Duarte",
+                "team": "Sintrense Amarelo",
+                "isGk": true,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Duarte Vieira",
+                        "dob": "2011-05-10",
+                        "height": 1.82,
+                        "weight": 73.15
+                }
+        },
+        {
+                "id": "p_ruan",
+                "name": "Ruan",
+                "team": "Sintrense Amarelo",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Ruan",
+                        "dob": "2011-03-21",
+                        "height": 1.77,
+                        "weight": 66.25
+                }
+        },
+        {
+                "id": "p_teixeira",
+                "name": "Teixeira",
+                "team": "Sintrense Amarelo",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Martim Teixeira",
+                        "dob": "2011-03-28",
+                        "height": 1.8,
+                        "weight": 58.15
+                }
+        },
+        {
+                "id": "p_braulio",
+                "name": "Bráulio",
+                "team": "Sintrense Amarelo",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Bráulio Neto",
+                        "dob": "2011-04-08",
+                        "height": 1.66,
+                        "weight": 64.55
+                }
+        },
+        {
+                "id": "p_pires",
+                "name": "Pires",
+                "team": "Sintrense Amarelo",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Diogo Pires",
+                        "dob": "2011-03-06",
+                        "height": 1.75,
+                        "weight": 58.55
+                }
+        },
+        {
+                "id": "p_antonio",
+                "name": "António",
+                "team": "Sintrense Amarelo",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Antônio Pascoal",
+                        "dob": "2011-01-01",
+                        "height": 1.63,
+                        "weight": 65.2
+                }
+        },
+        {
+                "id": "p_trindade",
+                "name": "Trindade",
+                "team": "Sintrense Amarelo",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Daniel Trindade",
+                        "dob": "2011-03-16",
+                        "height": 1.72,
+                        "weight": 55.1
+                }
+        },
+        {
+                "id": "p_rebocho",
+                "name": "Rebocho",
+                "team": "Sintrense Amarelo",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Miguel Rebocho",
+                        "dob": "2011-02-10",
+                        "height": 1.66,
+                        "weight": 55.1
+                }
+        },
+        {
+                "id": "p_miguel",
+                "name": "Miguel",
+                "team": "Sintrense Verde",
+                "isGk": true,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Miguel Silva",
+                        "dob": "2011-10-15",
+                        "height": 1.79,
+                        "weight": 81.75
+                }
+        },
+        {
+                "id": "p_melo",
+                "name": "Melo",
+                "team": "Sintrense Verde",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Martim Melo",
+                        "dob": "2011-08-01",
+                        "height": 1.64,
+                        "weight": 55.45
+                }
+        },
+        {
+                "id": "p_samir",
+                "name": "Samir",
+                "team": "Sintrense Verde",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Samir Cruz",
+                        "dob": "2011-02-23",
+                        "height": 1.72,
+                        "weight": 55.15
+                }
+        },
+        {
+                "id": "p_kerem",
+                "name": "Kerem",
+                "team": "Sintrense Verde",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Kerem Sanver",
+                        "dob": "2011-08-19",
+                        "height": 1.72,
+                        "weight": 49.9
+                }
+        },
+        {
+                "id": "p_paredes",
+                "name": "Paredes",
+                "team": "Sintrense Verde",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "José Paredes",
+                        "dob": "2011-06-07",
+                        "height": 1.76,
+                        "weight": 66.0
+                }
+        },
+        {
+                "id": "p_silvestre",
+                "name": "Silvestre",
+                "team": "Sintrense Verde",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Rodrigo Silvestre",
+                        "dob": "2011-10-26",
+                        "height": 1.74,
+                        "weight": 54.95
+                }
+        },
+        {
+                "id": "p_vale",
+                "name": "Vale",
+                "team": "Sintrense Verde",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Pedro Vale",
+                        "dob": "2011-04-03",
+                        "height": 1.79,
+                        "weight": 66.25
+                }
+        },
+        {
+                "id": "p_passarinho",
+                "name": "Passarinho",
+                "team": "Sintrense Verde",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Francisco Passarinho",
+                        "dob": "2011-10-06",
+                        "height": 1.75,
+                        "weight": 65.6
+                }
+        },
+        {
+                "id": "p_senica",
+                "name": "Sénica",
+                "team": "Sintrense Verde",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": false,
+                "injuryNote": "",
+                "personal": {
+                        "fullName": "Senica",
+                        "dob": "2011-02-08",
+                        "height": 1.77,
+                        "weight": 70.7
+                }
+        },
+        {
+                "id": "p_miranda",
+                "name": "Miranda",
+                "team": "",
+                "isGk": false,
+                "isCoach": false,
+                "photo": "",
+                "isInjured": true,
+                "injuryNote": "Fratura do fémur — sem data de regresso prevista (não sorteado em equipa)",
+                "personal": {
+                        "fullName": "Miguel Miranda",
+                        "dob": "2011-02-01",
+                        "height": null,
+                        "weight": null
+                }
+        }
+];
 
       const trainings = SHEET_DATES.map((label, idx) => {
         const isFirst = idx === 0;
@@ -1296,11 +1844,36 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.trainings) && Array.isArray(parsed.players)) {
-            parsed.players = parsed.players.map(p => ({
-              ...p,
-              team: mapTeamName(p.team),
-              isCoach: Boolean(p.isCoach)
-            }));
+            parsed.players = parsed.players.map(p => {
+              const isMiranda = p.id === "p_miranda" || normPlayerName(p.name) === "miranda";
+              const mappedTeam = isMiranda ? (p.team === "" || p.team === undefined ? "" : mapTeamName(p.team)) : mapTeamName(p.team);
+              return {
+                ...p,
+                team: mappedTeam,
+                isCoach: Boolean(p.isCoach),
+                isInjured: Boolean(p.isInjured || isMiranda),
+                injuryNote: p.injuryNote || (isMiranda ? "Fratura do fémur — sem data de regresso prevista (não sorteado em equipa)" : ""),
+                personal: {
+                  fullName: p.personal?.fullName || p.name || "",
+                  dob: p.personal?.dob || "",
+                  height: (p.personal?.height === null || p.personal?.height === undefined || p.personal?.height === "") ? null : Number(p.personal.height),
+                  weight: (p.personal?.weight === null || p.personal?.weight === undefined || p.personal?.weight === "") ? null : Number(p.personal.weight)
+                }
+              };
+            });
+            if (!parsed.players.some(p => p.id === "p_miranda" || normPlayerName(p.name) === "miranda")) {
+              parsed.players.push({
+                id: "p_miranda",
+                name: "Miranda",
+                team: "",
+                isGk: false,
+                isCoach: false,
+                photo: "",
+                isInjured: true,
+                injuryNote: "Fratura do fémur — sem data de regresso prevista (não sorteado em equipa)",
+                personal: { fullName: "Miguel Miranda", dob: "2011-02-01", height: null, weight: null }
+              });
+            }
             parsed.tournamentLogo = parsed.tournamentLogo || "";
             parsed.xmasEdition = Boolean(parsed.xmasEdition);
             parsed.autoSyncMinutes = Number.isInteger(parsed.autoSyncMinutes) ? parsed.autoSyncMinutes : 5;
@@ -1349,49 +1922,18 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       if (entered.trim() === expectedPin) {
         isOrganizerUnlocked = true;
     
-    let mp3AutoplayPending = false;
-
-    function tryStartRepoMp3Autoplay() {
+    document.addEventListener("pointerdown", function startMp3OnFirstInteraction() {
       const audio = getMp3AudioElement();
-      if (!audio || !mp3Playlist.length) return;
-      if (currentMp3Index < 0) currentMp3Index = 0;
-      const track = mp3Playlist[currentMp3Index] || mp3Playlist[0];
-      if (!track || !track.url) return;
-
-      if (!audio.getAttribute("src")) {
-        audio.src = track.url;
-        audio.load();
+      if (audio && mp3Playlist.length > 0 && audio.paused) {
+        if (!audio.src && mp3Playlist[Math.max(0, currentMp3Index)]) {
+          audio.src = mp3Playlist[Math.max(0, currentMp3Index)].url;
+        }
+        if (audio.src) {
+          audio.play().then(() => renderMp3Bar()).catch(() => {});
+        }
       }
-
-      audio.play().then(() => {
-        mp3AutoplayPending = false;
-        renderMp3Bar();
-      }).catch(() => {
-        mp3AutoplayPending = true;
-        renderMp3Bar();
-      });
-    }
-
-    ["pointerdown", "keydown", "touchstart", "click"].forEach(evtName => {
-      document.addEventListener(evtName, function onUserGestureStartMp3() {
-        const audio = getMp3AudioElement();
-        if (!audio || !mp3Playlist.length) return;
-        if (!audio.paused) {
-          mp3AutoplayPending = false;
-          return;
-        }
-        if (currentMp3Index < 0) currentMp3Index = 0;
-        const track = mp3Playlist[currentMp3Index] || mp3Playlist[0];
-        if (track && (!audio.getAttribute("src") || audio.getAttribute("src") !== track.url)) {
-          audio.src = track.url;
-          audio.load();
-        }
-        audio.play().then(() => {
-          mp3AutoplayPending = false;
-          renderMp3Bar();
-        }).catch(() => {});
-      }, { passive: true });
-    });
+      document.removeEventListener("pointerdown", startMp3OnFirstInteraction);
+    }, { once: true });
 
     renderAll();
         showToast("🔓 Modo Organizador desbloqueado nesta sessão.");
@@ -1570,7 +2112,12 @@ Introduz o PIN de organizador para ${actionLabel}:`);
             if (repoTracks.length) {
               mp3Playlist = repoTracks;
               currentMp3Index = 0;
-              tryStartRepoMp3Autoplay();
+              const audio = getMp3AudioElement();
+              if (audio) {
+                audio.src = repoTracks[0].url;
+                audio.load();
+                audio.play().catch(() => {});
+              }
             }
           }
         }
@@ -1634,7 +2181,13 @@ Introduz o PIN de organizador para ${actionLabel}:`);
     }
 
     async function loadRepoWorkbook() {
-      const candidates = ["./dados.xlsx", "./champions.xlsx", "./resultados.xlsx"];
+      const candidates = [
+        "./dados.xlsx", "./dados.xls",
+        "./champions.xlsx", "./champions.xls",
+        "./resultados.xlsx", "./resultados.xls",
+        "./Ficha Atletas Sintrense S17 B.xlsx",
+        "./ficha-atletas.xlsx", "./atletas.xlsx"
+      ];
       for (const path of candidates) {
         try {
           const resp = await fetch(path, { cache: "no-store" });
@@ -1642,7 +2195,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
           const buf = await resp.arrayBuffer();
           if (typeof XLSX !== "undefined") {
             const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
-            parseWorkbookToState(wb, true);
+            parseWorkbookToState(wb, true, path);
             return true;
           }
         } catch (e) {}
@@ -1986,6 +2539,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
           assists: 0,
           goalsConcededGk: 0,
           cleanSheetsGk: 0,
+          tournamentWins: 0,
           form: []
         };
       });
@@ -1995,7 +2549,17 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       state.trainings.forEach(tr => {
         const presentSet = new Set(tr.presentPlayerIds || []);
         const res = computeTrainingStandings(tr);
-        if (res.isComplete) totalCompletedTrainings++;
+        if (res.isComplete) {
+          totalCompletedTrainings++;
+          const winnerTeam = res.standings?.[0]?.team;
+          if (winnerTeam) {
+            state.players.forEach(p => {
+              if (p.team === winnerTeam && presentSet.has(p.id) && statsMap[p.id]) {
+                statsMap[p.id].tournamentWins++;
+              }
+            });
+          }
+        }
 
         presentSet.forEach(pid => {
           if (statsMap[pid]) statsMap[pid].trainingsAttended++;
@@ -2397,6 +2961,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
     }
 
     function teamBadgeHtml(team) {
+      if (!team) return `<span class="tag tag-xmas">Sem equipa · Lesão</span>`;
       const logo = state.teamLogos?.[team];
       const visual = logo
         ? `<img class="team-logo-img" src="${logo}" alt="${team}" />`
@@ -2404,11 +2969,186 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       return `<span class="team-badge">${visual}${team}</span>`;
     }
 
-    function playerAvatarHtml(player) {
-      const initials = player.name.split(" ").map(s => s[0]).join("").slice(0, 2).toUpperCase();
-      return player.photo
-        ? `<img class="avatar" src="${player.photo}" alt="${player.name}" />`
+    function normPlayerName(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9 ]+/g, "")
+        .toLowerCase()
+        .trim();
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function playerAvatarHtml(player, clickable = true) {
+      const initials = (player.name || "?").split(" ").filter(Boolean).map(s => s[0]).join("").slice(0, 2).toUpperCase();
+      const inner = player.photo
+        ? `<img class="avatar" src="${player.photo}" alt="${escapeHtmlAttr(player.name)}" />`
         : `<span class="avatar">${initials}</span>`;
+      if (!clickable || !player?.id) return inner;
+      return `<button type="button" class="avatar-btn" onclick="event.stopPropagation(); openPlayerProfileModal('${player.id}')" title="Ver ficha de ${escapeHtmlAttr(player.personal?.fullName || player.name)}">${inner}</button>`;
+    }
+
+    function openPlayerProfileModal(playerId) {
+      const player = state.players.find(p => p.id === playerId);
+      if (!player) return;
+      const { list, totalCompletedTrainings } = computePlayerStats();
+      const st = list.find(x => x.player.id === playerId) || {
+        trainingsAttended: 0,
+        matchesPlayed: 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        goals: 0,
+        assists: 0,
+        tournamentWins: 0,
+        partPct: 0,
+        winPct: 0
+      };
+      const personal = player.personal || {};
+      const fullName = personal.fullName || player.name;
+      const dob = personal.dob || "";
+      const heightVal = (personal.height === null || personal.height === undefined || personal.height === "") ? "" : personal.height;
+      const weightVal = (personal.weight === null || personal.weight === undefined || personal.weight === "") ? "" : personal.weight;
+
+      document.getElementById("profileModalTitle").textContent = `🪪 ${fullName}`;
+      document.getElementById("profileModalSub").textContent = player.team
+        ? `${player.name} · ${player.team}`
+        : `${player.name} · Sem equipa sorteada`;
+
+      const roles = [
+        player.isCoach ? `<span class="tag tag-xmas">Treinador</span>` : "",
+        player.isGk ? `<span class="tag">GR</span>` : "",
+        player.isInjured ? `<span class="tag tag-xmas">Lesionado</span>` : (!player.team ? `<span class="tag">Não sorteado</span>` : `<span class="tag">Atleta</span>`)
+      ].filter(Boolean).join(" ");
+
+      const injuryBanner = player.isInjured
+        ? `<div class="injury-alert"><strong>⚠️ Lesão registada:</strong> ${escapeHtmlAttr(player.injuryNote || "Fratura do fémur — sem data de regresso prevista (não sorteado em equipa)")}</div>`
+        : "";
+
+      document.getElementById("playerProfileBody").innerHTML = `
+        <div class="profile-hero">
+          ${playerAvatarHtml(player, false)}
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:1rem; font-weight:800;">${escapeHtmlAttr(fullName)}</div>
+            <div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              ${teamBadgeHtml(player.team)}
+              ${roles}
+            </div>
+          </div>
+        </div>
+
+        ${injuryBanner}
+
+        <div class="profile-kpi-grid">
+          <div class="profile-kpi">
+            <div class="k-val">${st.trainingsAttended} <span style="font-size:0.78rem; color:var(--muted);">(${st.partPct}%)</span></div>
+            <div class="k-lbl">Treinos / Torneios jogados (de ${totalCompletedTrainings} concl.)</div>
+          </div>
+          <div class="profile-kpi">
+            <div class="k-val">${st.goals}</div>
+            <div class="k-lbl">Golos</div>
+          </div>
+          <div class="profile-kpi">
+            <div class="k-val">${st.assists}</div>
+            <div class="k-lbl">Assistências</div>
+          </div>
+          <div class="profile-kpi">
+            <div class="k-val">${st.tournamentWins}</div>
+            <div class="k-lbl">Vitórias em torneios</div>
+          </div>
+        </div>
+
+        <div style="font-size:0.84rem; font-weight:800; margin-bottom:8px;">Informações Pessoais</div>
+        <div class="profile-info-grid" id="profilePersonalFields">
+          <div class="profile-field">
+            <label>Nome completo</label>
+            <div class="p-static" data-field="fullName">${escapeHtmlAttr(fullName || "—")}</div>
+          </div>
+          <div class="profile-field">
+            <label>Data de nascimento</label>
+            <div class="p-static" data-field="dob">${escapeHtmlAttr(dob || "—")}</div>
+          </div>
+          <div class="profile-field">
+            <label>Altura (m)</label>
+            <div class="p-static" data-field="height">${heightVal !== "" ? `${escapeHtmlAttr(heightVal)} m` : "—"}</div>
+          </div>
+          <div class="profile-field">
+            <label>Peso (kg)</label>
+            <div class="p-static" data-field="weight">${weightVal !== "" ? `${escapeHtmlAttr(weightVal)} kg` : "—"}</div>
+          </div>
+        </div>
+
+        <div id="profileEditControls" style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+          <button type="button" class="small" id="btnEditPlayerPersonal" onclick="enablePlayerPersonalEdit('${player.id}')">✏️ Editar Dados Pessoais</button>
+          <button type="button" class="primary small" id="btnSavePlayerPersonal" style="display:none;" onclick="savePlayerPersonalEdit('${player.id}')">Guardar Dados</button>
+        </div>
+      `;
+
+      applyReadOnlyLocks();
+      document.getElementById("playerProfileModal").classList.add("open");
+    }
+
+    function enablePlayerPersonalEdit(playerId) {
+      if (!requireOrganizerAccess("editar dados pessoais do atleta")) return;
+      const player = state.players.find(p => p.id === playerId);
+      if (!player) return;
+      const personal = player.personal || {};
+      const fullName = personal.fullName || player.name || "";
+      const dob = personal.dob || "";
+      const heightVal = (personal.height === null || personal.height === undefined) ? "" : personal.height;
+      const weightVal = (personal.weight === null || personal.weight === undefined) ? "" : personal.weight;
+
+      document.getElementById("profilePersonalFields").innerHTML = `
+        <div class="profile-field">
+          <label for="editPersonalFullName">Nome completo</label>
+          <input type="text" id="editPersonalFullName" style="width:100%;" value="${escapeHtmlAttr(fullName)}" />
+        </div>
+        <div class="profile-field">
+          <label for="editPersonalDob">Data de nascimento</label>
+          <input type="date" id="editPersonalDob" style="width:100%;" value="${escapeHtmlAttr(dob)}" />
+        </div>
+        <div class="profile-field">
+          <label for="editPersonalHeight">Altura (m)</label>
+          <input type="number" step="0.01" min="0.5" max="2.5" id="editPersonalHeight" style="width:100%;" placeholder="Ex.: 1.75" value="${escapeHtmlAttr(heightVal)}" />
+        </div>
+        <div class="profile-field">
+          <label for="editPersonalWeight">Peso (kg)</label>
+          <input type="number" step="0.05" min="15" max="180" id="editPersonalWeight" style="width:100%;" placeholder="Ex.: 65.5" value="${escapeHtmlAttr(weightVal)}" />
+        </div>
+      `;
+      document.getElementById("btnEditPlayerPersonal").style.display = "none";
+      document.getElementById("btnSavePlayerPersonal").style.display = "inline-flex";
+    }
+
+    function savePlayerPersonalEdit(playerId) {
+      if (!requireOrganizerAccess("guardar dados pessoais do atleta")) return;
+      const player = state.players.find(p => p.id === playerId);
+      if (!player) return;
+      const fullName = document.getElementById("editPersonalFullName").value.trim();
+      const dob = document.getElementById("editPersonalDob").value.trim();
+      const hRaw = document.getElementById("editPersonalHeight").value.trim();
+      const wRaw = document.getElementById("editPersonalWeight").value.trim();
+      const hNum = hRaw === "" ? null : Number(hRaw);
+      const wNum = wRaw === "" ? null : Number(wRaw);
+
+      player.personal = {
+        fullName: fullName || player.name,
+        dob,
+        height: (hNum !== null && Number.isFinite(hNum)) ? hNum : null,
+        weight: (wNum !== null && Number.isFinite(wNum)) ? wNum : null
+      };
+      persistState();
+      renderAll();
+      openPlayerProfileModal(playerId);
+      showToast("Informações pessoais guardadas.");
     }
 
     function renderAll() {
@@ -2417,6 +3157,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       renderGeral();
       renderTrainingTab();
       renderPlayersStats();
+      renderPresencasTab();
       renderTeamsRoster();
       renderCoachesSection();
       renderChampionsGallery();
@@ -2812,6 +3553,54 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       renderAll();
     }
 
+
+    function renderPresencasTab() {
+      const tbody = document.getElementById("presencasTableBody");
+      if (!tbody) return;
+      const filterVal = document.getElementById("presencasTeamFilter")?.value || "ALL";
+      const { list, totalCompletedTrainings } = computePlayerStats();
+
+      const subEl = document.getElementById("presencasSubtitle");
+      if (subEl) {
+        subEl.innerHTML = `Fórmula: <strong>Presenças ÷ Total de Treinos Concluídos (${totalCompletedTrainings})</strong> · Clica na foto do atleta para abrir a ficha`;
+      }
+
+      const filtered = list
+        .filter(item => {
+          if (filterVal === "ALL") return true;
+          if (filterVal === "SEM_EQUIPA") return !item.player.team;
+          return item.player.team === filterVal;
+        })
+        .sort((a, b) => b.partPct - a.partPct || b.trainingsAttended - a.trainingsAttended || a.player.name.localeCompare(b.player.name, "pt"));
+
+      tbody.innerHTML = filtered.map(item => {
+        const roleBadges = [
+          item.player.isCoach ? `<span class="tag tag-xmas">Treinador</span>` : "",
+          item.player.isGk ? `<span class="tag">GR</span>` : "",
+          item.player.isInjured ? `<span class="tag tag-xmas">Lesionado</span>` : (!item.player.team ? `<span class="tag">Sem equipa</span>` : "")
+        ].filter(Boolean).join(" ") || `<span class="muted">Jogador</span>`;
+
+        return `
+          <tr>
+            <td>
+              <div class="player-cell">
+                ${playerAvatarHtml(item.player)}
+                <div>
+                  <strong>${escapeHtmlAttr(item.player.name)}</strong>
+                  <div class="muted" style="font-size:0.72rem;">${escapeHtmlAttr(item.player.personal?.fullName || "")}</div>
+                </div>
+              </div>
+            </td>
+            <td>${teamBadgeHtml(item.player.team)}</td>
+            <td class="center">${roleBadges}</td>
+            <td class="num">${item.trainingsAttended}</td>
+            <td class="num">${totalCompletedTrainings}</td>
+            <td class="num"><strong>${item.partPct}%</strong></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
     function renderPlayersStats() {
       const filterTeam = document.getElementById("playerTeamFilter").value;
       const { list } = computePlayerStats();
@@ -3080,7 +3869,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       });
     }
 
-    function parseWorkbookToState(wb, silent = false) {
+    function parseWorkbookToState(wb, silent = false, sourceLabel = "") {
       let importedCount = 0;
       const notes = [];
 
@@ -3142,10 +3931,83 @@ Introduz o PIN de organizador para ${actionLabel}:`);
         logBox.innerHTML = `<strong>Resumo da importação:</strong><br>${notes.join("<br>") || "Nenhuma aba processada."}`;
       }
 
+      // Also parse personal athlete sheet (e.g., Ficha de Pesagem) if present in workbook
+      let personalUpdated = 0;
+      wb.SheetNames.forEach(sheetName => {
+        const ws = wb.Sheets[sheetName];
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+        if (!Array.isArray(rows) || !rows.length) return;
+
+        const headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => String(c || "").toLowerCase().includes("nome do atleta")));
+        if (headerIdx === -1) return;
+
+        const hdr = rows[headerIdx].map(c => String(c || "").trim().toLowerCase());
+        const colName = hdr.findIndex(h => h.includes("nome do atleta") || h === "nome");
+        const colDob = hdr.findIndex(h => h.includes("nasc"));
+        const colHeight = hdr.findIndex(h => h.includes("altura"));
+        const colWeight = hdr.findIndex(h => h.includes("peso"));
+        if (colName === -1) return;
+
+        for (let i = headerIdx + 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!Array.isArray(r)) continue;
+          const rawName = String(r[colName] || "").trim();
+          if (!rawName || rawName.toLowerCase().startsWith("média") || rawName.toLowerCase().startsWith("mínimo") || rawName.toLowerCase().startsWith("máximo")) continue;
+
+          const nFull = normPlayerName(rawName);
+          let targetP = state.players.find(p => normPlayerName(p.personal?.fullName) === nFull || normPlayerName(p.name) === nFull);
+          if (!targetP) {
+            targetP = state.players.find(p => {
+              const pn = normPlayerName(p.name);
+              return pn && (nFull.startsWith(pn + " ") || nFull.endsWith(" " + pn) || nFull === pn);
+            });
+          }
+
+          let dobStr = "";
+          const dobRaw = colDob >= 0 ? r[colDob] : "";
+          if (dobRaw instanceof Date && !isNaN(dobRaw)) {
+            dobStr = dobRaw.toISOString().slice(0, 10);
+          } else if (typeof dobRaw === "number" && dobRaw > 20000) {
+            const dt = new Date(Math.round((dobRaw - 25569) * 86400 * 1000));
+            if (!isNaN(dt)) dobStr = dt.toISOString().slice(0, 10);
+          } else if (dobRaw) {
+            dobStr = String(dobRaw).trim();
+          }
+
+          const hVal = colHeight >= 0 && r[colHeight] !== "" && r[colHeight] !== null && r[colHeight] !== undefined && !isNaN(Number(r[colHeight]))
+            ? Number(r[colHeight]) : null;
+          const wVal = colWeight >= 0 && r[colWeight] !== "" && r[colWeight] !== null && r[colWeight] !== undefined && !isNaN(Number(r[colWeight]))
+            ? Number(r[colWeight]) : null;
+
+          if (targetP) {
+            targetP.personal = {
+              fullName: rawName,
+              dob: dobStr || targetP.personal?.dob || "",
+              height: hVal !== null ? hVal : (targetP.personal?.height ?? null),
+              weight: wVal !== null ? wVal : (targetP.personal?.weight ?? null)
+            };
+            personalUpdated++;
+          }
+        }
+      });
+
+      if (personalUpdated > 0 && importedCount === 0) {
+        state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
+        const srcTxt = sourceLabel ? ` [${sourceLabel.replace(/^\.\//, "")}]` : "";
+        if (isOrganizerUnlocked) persistState();
+        else updateSyncPill("ok", `GitHub${srcTxt} (${personalUpdated} fichas) · ${state.lastSync}`);
+        renderAll();
+        if (!silent) showToast(`Atualizadas ${personalUpdated} ficha(s) pessoais!`);
+      }
+
       if (importedCount > 0) {
         state.lastSync = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
-        persistState();
-        updateSyncPill("ok", `Sincronizado (${importedCount} abas) · ${state.lastSync}`);
+        const srcTxt = sourceLabel ? ` [${sourceLabel.replace(/^\.\//, "")}]` : "";
+        if (isOrganizerUnlocked) {
+          persistState();
+        } else {
+          updateSyncPill("ok", `GitHub${srcTxt} (${importedCount} abas) · ${state.lastSync}`);
+        }
         renderAll();
         if (!silent) showToast(`Importadas ${importedCount} aba(s) com resultados!`);
       } else {
@@ -3379,15 +4241,25 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       showToast("Dados repostos.");
     }
 
-    renderAll();
-    setupAutoSyncTimer();
-    loadRepoMediaManifest();
-    loadRepoMp3Playlist();
-    if (state.driveUrl) {
-      syncFromDriveUrl(true);
-    } else {
-      loadRepoWorkbook();
+    async function bootApp() {
+      renderAll();
+      setupAutoSyncTimer();
+      await loadRepoMediaManifest();
+      await loadRepoMp3Playlist();
+      const loadedRepo = await loadRepoWorkbook();
+      if (!loadedRepo && state.driveUrl) {
+        await syncFromDriveUrl(true);
+      }
     }
+
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+      }
+    });
+
+    bootApp();
   </script>
 </body>
 </html>
