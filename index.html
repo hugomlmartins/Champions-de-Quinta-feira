@@ -2166,7 +2166,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       return (str || "")
         .toLowerCase()
         .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
         .replace(/\.[a-z0-9]+$/i, "")
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
@@ -2930,12 +2930,18 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
           if (!rawName || rawName.toLowerCase().startsWith("média") || rawName.toLowerCase().startsWith("mínimo") || rawName.toLowerCase().startsWith("máximo")) continue;
 
           const nFull = normPlayerName(rawName);
+          const fullNameAliasMap = {
+            "miguel silva": "miguel"
+          };
           const aliasMap = {
             "santiago": "santi",
             "santi": "santiago"
           };
           const tokens = nFull.split(/\s+/).filter(Boolean);
           const expandedNames = new Set([nFull]);
+          if (fullNameAliasMap[nFull]) {
+            expandedNames.add(fullNameAliasMap[nFull]);
+          }
           tokens.forEach(tk => {
             if (aliasMap[tk]) expandedNames.add(aliasMap[tk]);
           });
@@ -2953,6 +2959,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
               return candidates.some(cand => nFull.startsWith(cand + " ") || nFull.endsWith(" " + cand) || nFull === cand);
             });
           }
+
 
           let dobStr = "";
           const dobRaw = colDob >= 0 ? r[colDob] : "";
