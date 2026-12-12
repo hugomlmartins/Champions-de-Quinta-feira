@@ -786,13 +786,6 @@
           <span class="dot" id="syncDot"></span>
           <span id="syncText">Dados locais carregados</span>
         </div>
-        <div class="sync-pill" id="modeBadge" style="cursor:pointer;" onclick="handleModeBadgeClick()" title="Alternar entre Modo Leitura e Modo Organizador">
-          <span id="modeBadgeText">🔒 Só Leitura</span>
-        </div>
-        <div id="organizerPinBar" style="display:inline-flex; align-items:center; gap:6px;">
-          <input type="password" id="headerPinInput" placeholder="PIN" style="width:94px; padding:6px 8px; font-size:0.78rem;" onkeydown="if(event.key==='Enter') unlockWithHeaderPin()" />
-          <button class="small primary" id="btnUnlockHeaderPin" onclick="unlockWithHeaderPin()">🔓 Desbloquear</button>
-        </div>
         <button class="gold" id="btnDriveModal" onclick="openDriveModal()">☁️ Google Drive / Excel</button>
         <button class="small" id="syncNowBtn" onclick="syncFromDriveUrl(false)" title="Sincronizar agora com a folha ligada">🔄 Sincronizar</button>
         <button onclick="exportPngSummary()">🖼️ PNG WhatsApp</button>
@@ -918,7 +911,7 @@
         </div>
       </div>
 
-      <div class="grid-2">
+      <div class="grid-2" style="margin-bottom: 18px;">
         <div class="card">
           <div class="card-header">
             <div>
@@ -937,6 +930,28 @@
             </div>
           </div>
           <div id="topAssistsList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">✅ Presenças e % nos Treinos Concluídos</div>
+            <div class="card-sub" id="geralAttendanceSub">Presenças registadas por atleta nos treinos concluídos</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Atleta</th>
+                <th>Equipa</th>
+                <th class="num">Presenças</th>
+                <th class="num">% Presenças</th>
+              </tr>
+            </thead>
+            <tbody id="geralAttendanceBody"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -1063,6 +1078,7 @@
                 <th class="num">% Vitórias</th>
                 <th class="num">Golos</th>
                 <th class="num">Assist.</th>
+                <th class="num">Vitórias</th>
                 <th>Tendência</th>
               </tr>
             </thead>
@@ -1111,26 +1127,6 @@
 
     <!-- TAB 4: EQUIPAS, TREINADORES & DRAFT -->
     <section class="tab-panel" id="tab-equipas">
-      <div class="card" id="organizerSecurityCard" style="margin-bottom: 18px;">
-        <div class="card-header">
-          <div>
-            <div class="card-title">🏆 Logo Oficial do Torneio & 🔐 Segurança do Organizador</div>
-            <div class="card-sub">Exibido no cabeçalho, nesta secção e no PNG · Modo Só Leitura protege o site quando publicado no GitHub</div>
-          </div>
-          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-            <label class="btn primary small" id="btnUploadTournamentLogo">
-              🛡️ Logo do Torneio
-              <input type="file" accept="image/*" style="display:none;" onchange="uploadTournamentLogo(event)" />
-            </label>
-            <button class="small danger" id="removeTournamentLogoBtn" onclick="removeTournamentLogo()">Remover Logo</button>
-            <input type="password" id="tabPinInput" placeholder="PIN" style="width:94px; padding:5px 8px; font-size:0.76rem;" onkeydown="if(event.key==='Enter') unlockWithTabPin()" />
-            <button class="small primary" id="btnUnlockTabPin" onclick="unlockWithTabPin()">🔓 Desbloquear</button>
-            <button class="small" id="btnChangePin" onclick="changeOrganizerPin()">🔑 Alterar PIN</button>
-          </div>
-        </div>
-        <div id="tournamentLogoPreview" style="display:flex; align-items:center; gap:14px;"></div>
-      </div>
-
       <div class="grid-3" style="margin-bottom: 18px;" id="teamsRosterCards"></div>
 
       <!-- EDIÇÃO ESPECIAL DE NATAL: 3 TREINADORES -->
@@ -1339,683 +1335,38 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       "Sintrense Verde": "#22c55e"
     };
 
-    const DEFAULT_ORGANIZER_PIN = "301800";
-    let isOrganizerUnlocked = false;
-
-    const DEFAULT_SCHEDULE_TEMPLATE = [
-      { game: 1, team1: "Sintrense Amarelo", team2: "Sintrense Verde" },
-      { game: 2, team1: "Sintrense Verde", team2: "Sintrense Vermelho" },
-      { game: 3, team1: "Sintrense Vermelho", team2: "Sintrense Amarelo" },
-      { game: 4, team1: "Sintrense Amarelo", team2: "Sintrense Verde" },
-      { game: 5, team1: "Sintrense Verde", team2: "Sintrense Vermelho" },
-      { game: 6, team1: "Sintrense Vermelho", team2: "Sintrense Amarelo" }
-    ];
-
-    const SHEET_DATES = [
-      "10-12-26", "17-12-26", "07-01-27", "14-01-27", "21-01-27", "28-01-27",
-      "04-02-27", "11-02-27", "18-02-27", "25-02-27", "04-03-27", "11-03-27",
-      "18-03-27", "25-03-27", "01-04-27", "08-04-27", "15-04-27", "22-04-27",
-      "29-04-27", "06-05-27", "13-05-27", "20-05-27", "27-05-27",
-      "Treino 1", "Treino 2", "Treino 3", "Treino 4", "Treino 5"
-    ];
-
-    const MAX_MP3_TRACKS = 10;
-    let mp3Playlist = [];
-    let currentMp3Index = -1;
-    let mp3Muted = false;
-    let mp3Volume = 0.25;
-    let mp3ListVisible = false;
-    let autoSyncTimerId = null;
-
-    function buildDefaultState() {
-      const players = [
-        {
-                "id": "p_braz",
-                "name": "Braz",
-                "team": "Sintrense Vermelho",
-                "isGk": true,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "André Braz",
-                        "dob": "2011-03-18",
-                        "height": 1.75,
-                        "weight": 66.65
-                }
-        },
-        {
-                "id": "p_parracho",
-                "name": "Parracho",
-                "team": "Sintrense Vermelho",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Parracho",
-                        "dob": "2011-11-23",
-                        "height": 1.77,
-                        "weight": 70.1
-                }
-        },
-        {
-                "id": "p_saramago",
-                "name": "Saramago",
-                "team": "Sintrense Vermelho",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Eduardo Saramago",
-                        "dob": "2011-04-20",
-                        "height": 1.85,
-                        "weight": 81.35
-                }
-        },
-        {
-                "id": "p_santi",
-                "name": "Santi",
-                "team": "Sintrense Vermelho",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Santiago",
-                        "dob": "2011-08-31",
-                        "height": 1.61,
-                        "weight": 61.55
-                }
-        },
-        {
-                "id": "p_ruben",
-                "name": "Ruben",
-                "team": "Sintrense Vermelho",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Rúben Reis",
-                        "dob": "2011-02-06",
-                        "height": 1.63,
-                        "weight": 44.0
-                }
-        },
-        {
-                "id": "p_rui",
-                "name": "Rui",
-                "team": "Sintrense Vermelho",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Rui Dias",
-                        "dob": "2011-10-18",
-                        "height": 1.72,
-                        "weight": 61.8
-                }
-        },
-        {
-                "id": "p_rodrigo",
-                "name": "Rodrigo",
-                "team": "Sintrense Vermelho",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Rodrigo Duarte",
-                        "dob": "2011-09-20",
-                        "height": 1.8,
-                        "weight": 65.6
-                }
-        },
-        {
-                "id": "p_diogo",
-                "name": "Diogo",
-                "team": "Sintrense Vermelho",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Diogo Marques",
-                        "dob": "2011-03-10",
-                        "height": 1.76,
-                        "weight": 61.0
-                }
-        },
-        {
-                "id": "p_duarte",
-                "name": "Duarte",
-                "team": "Sintrense Amarelo",
-                "isGk": true,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Duarte Vieira",
-                        "dob": "2011-05-10",
-                        "height": 1.82,
-                        "weight": 73.15
-                }
-        },
-        {
-                "id": "p_ruan",
-                "name": "Ruan",
-                "team": "Sintrense Amarelo",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Ruan",
-                        "dob": "2011-03-21",
-                        "height": 1.77,
-                        "weight": 66.25
-                }
-        },
-        {
-                "id": "p_teixeira",
-                "name": "Teixeira",
-                "team": "Sintrense Amarelo",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Martim Teixeira",
-                        "dob": "2011-03-28",
-                        "height": 1.8,
-                        "weight": 58.15
-                }
-        },
-        {
-                "id": "p_braulio",
-                "name": "Bráulio",
-                "team": "Sintrense Amarelo",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Bráulio Neto",
-                        "dob": "2011-04-08",
-                        "height": 1.66,
-                        "weight": 64.55
-                }
-        },
-        {
-                "id": "p_pires",
-                "name": "Pires",
-                "team": "Sintrense Amarelo",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Diogo Pires",
-                        "dob": "2011-03-06",
-                        "height": 1.75,
-                        "weight": 58.55
-                }
-        },
-        {
-                "id": "p_antonio",
-                "name": "António",
-                "team": "Sintrense Amarelo",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Antônio Pascoal",
-                        "dob": "2011-01-01",
-                        "height": 1.63,
-                        "weight": 65.2
-                }
-        },
-        {
-                "id": "p_trindade",
-                "name": "Trindade",
-                "team": "Sintrense Amarelo",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Daniel Trindade",
-                        "dob": "2011-03-16",
-                        "height": 1.72,
-                        "weight": 55.1
-                }
-        },
-        {
-                "id": "p_rebocho",
-                "name": "Rebocho",
-                "team": "Sintrense Amarelo",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Miguel Rebocho",
-                        "dob": "2011-02-10",
-                        "height": 1.66,
-                        "weight": 55.1
-                }
-        },
-        {
-                "id": "p_miguel",
-                "name": "Miguel",
-                "team": "Sintrense Verde",
-                "isGk": true,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Miguel Silva",
-                        "dob": "2011-10-15",
-                        "height": 1.79,
-                        "weight": 81.75
-                }
-        },
-        {
-                "id": "p_melo",
-                "name": "Melo",
-                "team": "Sintrense Verde",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Martim Melo",
-                        "dob": "2011-08-01",
-                        "height": 1.64,
-                        "weight": 55.45
-                }
-        },
-        {
-                "id": "p_samir",
-                "name": "Samir",
-                "team": "Sintrense Verde",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Samir Cruz",
-                        "dob": "2011-02-23",
-                        "height": 1.72,
-                        "weight": 55.15
-                }
-        },
-        {
-                "id": "p_kerem",
-                "name": "Kerem",
-                "team": "Sintrense Verde",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Kerem Sanver",
-                        "dob": "2011-08-19",
-                        "height": 1.72,
-                        "weight": 49.9
-                }
-        },
-        {
-                "id": "p_paredes",
-                "name": "Paredes",
-                "team": "Sintrense Verde",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "José Paredes",
-                        "dob": "2011-06-07",
-                        "height": 1.76,
-                        "weight": 66.0
-                }
-        },
-        {
-                "id": "p_silvestre",
-                "name": "Silvestre",
-                "team": "Sintrense Verde",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Rodrigo Silvestre",
-                        "dob": "2011-10-26",
-                        "height": 1.74,
-                        "weight": 54.95
-                }
-        },
-        {
-                "id": "p_vale",
-                "name": "Vale",
-                "team": "Sintrense Verde",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Pedro Vale",
-                        "dob": "2011-04-03",
-                        "height": 1.79,
-                        "weight": 66.25
-                }
-        },
-        {
-                "id": "p_passarinho",
-                "name": "Passarinho",
-                "team": "Sintrense Verde",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Francisco Passarinho",
-                        "dob": "2011-10-06",
-                        "height": 1.75,
-                        "weight": 65.6
-                }
-        },
-        {
-                "id": "p_senica",
-                "name": "Sénica",
-                "team": "Sintrense Verde",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": false,
-                "injuryNote": "",
-                "personal": {
-                        "fullName": "Senica",
-                        "dob": "2011-02-08",
-                        "height": 1.77,
-                        "weight": 70.7
-                }
-        },
-        {
-                "id": "p_miranda",
-                "name": "Miranda",
-                "team": "",
-                "isGk": false,
-                "isCoach": false,
-                "photo": "",
-                "isInjured": true,
-                "injuryNote": "Fratura do fémur — sem data de regresso prevista (não sorteado em equipa)",
-                "personal": {
-                        "fullName": "Miguel Miranda",
-                        "dob": "2011-02-01",
-                        "height": null,
-                        "weight": null
-                }
-        }
-];
-
-      const trainings = SHEET_DATES.map((label, idx) => {
-        const isFirst = idx === 0;
-        const scores = isFirst
-          ? [[5, 0], [2, 3], [2, 0], [4, 0], [2, 5], [0, 2]]
-          : DEFAULT_SCHEDULE_TEMPLATE.map(() => [null, null]);
-
-        return {
-          id: "t_" + idx,
-          name: label.startsWith("Treino") ? label : `Treino ${label}`,
-          matches: DEFAULT_SCHEDULE_TEMPLATE.map((m, mIdx) => ({
-            game: m.game,
-            team1: m.team1,
-            team2: m.team2,
-            g1: scores[mIdx][0],
-            g2: scores[mIdx][1],
-            events: []
-          })),
-          penalties: isFirst ? { a: 8, b: 9 } : { a: null, b: null },
-          presentPlayerIds: isFirst ? players.map(p => p.id) : [],
-          winnerPhoto: ""
-        };
-      });
-
-      return {
-        driveUrl: "",
-        autoSyncMinutes: 5,
-        lastSync: null,
-        organizerPin: DEFAULT_ORGANIZER_PIN,
-        tournamentLogo: "",
-        xmasEdition: false,
-        selectedTrainingId: trainings[0].id,
-        activeModalMatchIdx: null,
-        teamLogos: {
-          "Sintrense Amarelo": "",
-          "Sintrense Vermelho": "",
-          "Sintrense Verde": ""
-        },
-        players,
-        trainings
-      };
-    }
-
-    function mapTeamName(name) {
-      if (!name) return name;
-      const n = String(name).trim().toLowerCase();
-      if (n === "amarela" || n === "sintrense amarelo") return "Sintrense Amarelo";
-      if (n === "verde" || n === "sintrense verde") return "Sintrense Verde";
-      if (n === "vermelha" || n === "vermelho" || n === "sintrense vermelha" || n === "sintrense vermelho") return "Sintrense Vermelho";
-      return name;
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("champions_carreirinha_v3_state");
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && Array.isArray(parsed.trainings) && Array.isArray(parsed.players)) {
-            parsed.players = parsed.players.map(p => {
-              const isMiranda = p.id === "p_miranda" || normPlayerName(p.name) === "miranda";
-              const mappedTeam = isMiranda ? (p.team === "" || p.team === undefined ? "" : mapTeamName(p.team)) : mapTeamName(p.team);
-              return {
-                ...p,
-                team: mappedTeam,
-                isCoach: Boolean(p.isCoach),
-                isInjured: Boolean(p.isInjured || isMiranda),
-                injuryNote: p.injuryNote || (isMiranda ? "Fratura do fémur — sem data de regresso prevista (não sorteado em equipa)" : ""),
-                personal: {
-                  fullName: p.personal?.fullName || p.name || "",
-                  dob: p.personal?.dob || "",
-                  height: (p.personal?.height === null || p.personal?.height === undefined || p.personal?.height === "") ? null : Number(p.personal.height),
-                  weight: (p.personal?.weight === null || p.personal?.weight === undefined || p.personal?.weight === "") ? null : Number(p.personal.weight)
-                }
-              };
-            });
-            if (!parsed.players.some(p => p.id === "p_miranda" || normPlayerName(p.name) === "miranda")) {
-              parsed.players.push({
-                id: "p_miranda",
-                name: "Miranda",
-                team: "",
-                isGk: false,
-                isCoach: false,
-                photo: "",
-                isInjured: true,
-                injuryNote: "Fratura do fémur — sem data de regresso prevista (não sorteado em equipa)",
-                personal: { fullName: "Miguel Miranda", dob: "2011-02-01", height: null, weight: null }
-              });
-            }
-            parsed.tournamentLogo = parsed.tournamentLogo || "";
-            parsed.xmasEdition = Boolean(parsed.xmasEdition);
-            parsed.autoSyncMinutes = Number.isInteger(parsed.autoSyncMinutes) ? parsed.autoSyncMinutes : 5;
-            parsed.organizerPin = parsed.organizerPin ? String(parsed.organizerPin) : DEFAULT_ORGANIZER_PIN;
-            parsed.teamLogos = {
-              "Sintrense Amarelo": parsed.teamLogos?.["Sintrense Amarelo"] || "",
-              "Sintrense Vermelho": parsed.teamLogos?.["Sintrense Vermelho"] || "",
-              "Sintrense Verde": parsed.teamLogos?.["Sintrense Verde"] || ""
-            };
-            parsed.trainings = parsed.trainings.map(tr => ({
-              ...tr,
-              winnerPhoto: tr.winnerPhoto || "",
-              matches: (tr.matches || []).map(m => ({
-                ...m,
-                team1: mapTeamName(m.team1),
-                team2: mapTeamName(m.team2),
-                events: (m.events || []).map(ev => ({ ...ev, team: mapTeamName(ev.team) }))
-              }))
-            }));
-            return parsed;
-          }
-        }
-      } catch (e) {}
-      return buildDefaultState();
-    }
-
-    let state = loadState();
+    const READ_ONLY_MODE = true;
 
     function persistState() {
-      if (!isOrganizerUnlocked) return;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        updateSyncPill("ok", `Guardado localmente · ${new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}`);
-      } catch (e) {
-        updateSyncPill("err", "Erro ao gravar no browser");
-        showToast("Aviso: limite de armazenamento local atingido. Faz Backup JSON.");
-      }
+      return;
     }
 
-    function requireOrganizerAccess(actionLabel = "editar dados") {
-      if (isOrganizerUnlocked) return true;
-      const expectedPin = String(state.organizerPin || DEFAULT_ORGANIZER_PIN);
-      const entered = prompt(`🔒 Modo Só Leitura ativo.
-Introduz o PIN de organizador para ${actionLabel}:`);
-      if (entered === null) return false;
-      if (entered.trim() === expectedPin) {
-        isOrganizerUnlocked = true;
-    
-    document.addEventListener("pointerdown", function startMp3OnFirstInteraction() {
-      const audio = getMp3AudioElement();
-      if (audio && mp3Playlist.length > 0 && audio.paused) {
-        if (!audio.src && mp3Playlist[Math.max(0, currentMp3Index)]) {
-          audio.src = mp3Playlist[Math.max(0, currentMp3Index)].url;
-        }
-        if (audio.src) {
-          audio.play().then(() => renderMp3Bar()).catch(() => {});
-        }
-      }
-      document.removeEventListener("pointerdown", startMp3OnFirstInteraction);
-    }, { once: true });
-
-    renderAll();
-        showToast("🔓 Modo Organizador desbloqueado nesta sessão.");
-        return true;
-      }
-      showToast("PIN incorreto. Mantém-se em Modo Só Leitura.");
+    function requireOrganizerAccess() {
       return false;
     }
 
     function handleModeBadgeClick() {
-      if (isOrganizerUnlocked) {
-        isOrganizerUnlocked = false;
-        renderAll();
-        showToast("🔒 Bloqueado em Modo Só Leitura.");
-      } else {
-        const pinInput = document.getElementById("headerPinInput");
-        if (pinInput) {
-          pinInput.focus();
-          showToast("Escreve o PIN de organizador no campo ao lado e clica em Desbloquear.");
-        } else {
-          requireOrganizerAccess("desbloquear a edição");
-        }
-      }
+      return;
     }
 
-    function submitPinValue(rawPin) {
-      const expectedPin = String(state.organizerPin || DEFAULT_ORGANIZER_PIN);
-      const clean = String(rawPin || "").trim();
-      if (!clean) {
-        showToast("Escreve o PIN de organizador primeiro.");
-        return false;
-      }
-      if (clean === expectedPin) {
-        isOrganizerUnlocked = true;
-        const hInp = document.getElementById("headerPinInput");
-        const tInp = document.getElementById("tabPinInput");
-        if (hInp) hInp.value = "";
-        if (tInp) tInp.value = "";
-        renderAll();
-        showToast("🔓 Modo Organizador desbloqueado nesta sessão.");
-        return true;
-      }
-      showToast("PIN incorreto. Mantém-se em Modo Só Leitura.");
+    function submitPinValue() {
       return false;
     }
 
     function unlockWithHeaderPin() {
-      const inp = document.getElementById("headerPinInput");
-      submitPinValue(inp ? inp.value : "");
+      return false;
     }
 
     function unlockWithTabPin() {
-      const inp = document.getElementById("tabPinInput");
-      submitPinValue(inp ? inp.value : "");
+      return false;
     }
 
     function changeOrganizerPin() {
-      if (!requireOrganizerAccess("alterar o PIN")) return;
-      const nextPin = prompt("Novo PIN de organizador (mínimo 4 caracteres):", String(state.organizerPin || DEFAULT_ORGANIZER_PIN));
-      if (!nextPin || nextPin.trim().length < 4) {
-        showToast("PIN inválido. Mantém pelo menos 4 caracteres.");
-        return;
-      }
-      state.organizerPin = nextPin.trim();
-      persistState();
-      showToast("PIN de organizador atualizado!");
+      return;
     }
 
     function applyReadOnlyLocks() {
-      const locked = !isOrganizerUnlocked;
-      const badgeText = document.getElementById("modeBadgeText");
-      const badge = document.getElementById("modeBadge");
-      if (badgeText) badgeText.textContent = locked ? "🔒 Só Leitura" : "🔓 Organizador";
-      if (badge) {
-        badge.style.borderColor = locked ? "var(--border)" : "var(--accent)";
-        badge.style.color = locked ? "var(--muted)" : "#4ade80";
-      }
-
-      const pinBar = document.getElementById("organizerPinBar");
-      if (pinBar) pinBar.style.display = locked ? "inline-flex" : "none";
-
-      const hideInViewerIds = [
+      const hideIds = [
         "btnDriveModal", "syncNowBtn", "btnExportJson", "btnRestoreJson", "btnResetAll",
         "btnAddMp3", "btnClearMp3",
         "geralTournamentLogoCard",
@@ -2024,42 +1375,41 @@ Introduz o PIN de organizador para ${actionLabel}:`);
         "btnNewPlayer",
         "organizerSecurityCard", "xmasEditionToggleLabel", "coachAddControls",
         "bulkPhotosCard", "draftImportCard",
-        "matchEventAddBar"
+        "matchEventAddBar", "btnEditPlayerPersonal", "btnSavePlayerPersonal"
       ];
 
-      hideInViewerIds.forEach(id => {
+      hideIds.forEach(id => {
         const el = document.getElementById(id);
-        if (!el) return;
-        if (locked) {
-          el.style.display = "none";
-        } else {
-          el.style.display = el.dataset.origDisplay || "";
-        }
+        if (el) el.style.display = "none";
       });
 
       const mp3Bar = document.getElementById("mp3BarSection");
       if (mp3Bar) {
-        mp3Bar.style.display = (locked && mp3Playlist.length === 0) ? "none" : "block";
+        mp3Bar.style.display = mp3Playlist.length === 0 ? "none" : "block";
       }
 
       const xmasCard = document.getElementById("xmasCoachesCard");
       if (xmasCard) {
         const hasCoaches = state.players.some(p => p.isCoach);
-        xmasCard.style.display = (locked && (!state.xmasEdition || !hasCoaches)) ? "none" : "block";
+        xmasCard.style.display = (!state.xmasEdition || !hasCoaches) ? "none" : "block";
       }
 
       const tr = getCurrentTraining();
       const winnerCard = document.getElementById("winnerPhotoCard");
       if (winnerCard && tr) {
-        winnerCard.style.display = (locked && !tr.winnerPhoto) ? "none" : "block";
+        winnerCard.style.display = !tr.winnerPhoto ? "none" : "block";
       }
 
-      document.querySelectorAll("input.score-inp, input.pen-inp").forEach(inp => {
-        inp.disabled = locked;
+      document.querySelectorAll("input.score-inp, input.pen-inp, input[type='checkbox'], input[type='file'], textarea, select").forEach(ctrl => {
+        if (ctrl.id === "trainingSelect" || ctrl.id === "playerTeamFilter" || ctrl.id === "presencasTeamFilter" || ctrl.id === "championTeamFilter") {
+          ctrl.disabled = false;
+        } else {
+          ctrl.disabled = true;
+        }
       });
 
       document.querySelectorAll(".team-logo-bar, #teamsRosterCards button, #teamsRosterCards label, #coachesRosterList button, #coachesRosterList label, #mp3TracksBox button.danger, #matchEventsList button.danger").forEach(ctrl => {
-        ctrl.style.display = locked ? "none" : "";
+        ctrl.style.display = "none";
       });
     }
 
@@ -2093,6 +1443,60 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       }
     });
 
+    let mp3AutoplayAttempted = false;
+    let mp3UserPaused = false;
+
+    function forcePlayCurrentMp3(silent = false) {
+      const audio = getMp3AudioElement();
+      if (!audio || !mp3Playlist.length) return;
+      if (currentMp3Index < 0 || currentMp3Index >= mp3Playlist.length) {
+        currentMp3Index = 0;
+      }
+      const track = mp3Playlist[currentMp3Index];
+      if (!track || !track.url) return;
+
+      audio.loop = false;
+      audio.muted = mp3Muted;
+      audio.volume = mp3Volume;
+      if (!audio.src || !audio.src.endsWith(track.url.replace(/^\.\//, ""))) {
+        audio.src = track.url;
+        audio.load();
+      }
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise.then(() => {
+          mp3UserPaused = false;
+          renderMp3Bar();
+          applyReadOnlyLocks();
+        }).catch(() => {
+          renderMp3Bar();
+          if (!silent) {
+            showToast("Clica em 'Reproduzir' ou na página para iniciar o som ambiente.");
+          }
+        });
+      } else {
+        renderMp3Bar();
+      }
+    }
+
+    function installGlobalMp3AutoplayUnlock() {
+      const unlockHandler = () => {
+        if (mp3UserPaused || !mp3Playlist.length) return;
+        const audio = getMp3AudioElement();
+        if (audio && audio.paused) {
+          forcePlayCurrentMp3(true);
+        }
+        if (audio && !audio.paused) {
+          document.removeEventListener("pointerdown", unlockHandler, true);
+          document.removeEventListener("touchstart", unlockHandler, true);
+          document.removeEventListener("keydown", unlockHandler, true);
+        }
+      };
+      document.addEventListener("pointerdown", unlockHandler, { capture: true });
+      document.addEventListener("touchstart", unlockHandler, { capture: true, passive: true });
+      document.addEventListener("keydown", unlockHandler, { capture: true });
+    }
+
     async function loadRepoMp3Playlist() {
       try {
         const resp = await fetch("./audio/playlist.json", { cache: "no-store" });
@@ -2112,17 +1516,27 @@ Introduz o PIN de organizador para ${actionLabel}:`);
             if (repoTracks.length) {
               mp3Playlist = repoTracks;
               currentMp3Index = 0;
+              mp3UserPaused = false;
               const audio = getMp3AudioElement();
               if (audio) {
                 audio.src = repoTracks[0].url;
                 audio.load();
-                audio.play().catch(() => {});
+                audio.addEventListener("canplay", () => {
+                  if (!mp3UserPaused && audio.paused) {
+                    forcePlayCurrentMp3(true);
+                  }
+                }, { once: true });
+                audio.addEventListener("play", () => renderMp3Bar());
+                audio.addEventListener("pause", () => renderMp3Bar());
+                forcePlayCurrentMp3(true);
               }
             }
           }
         }
       } catch (e) {}
+      mp3AutoplayAttempted = true;
       renderMp3Bar();
+      applyReadOnlyLocks();
     }
 
     async function loadRepoMediaManifest() {
@@ -2212,51 +1626,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       return audio;
     }
 
-    function handleMp3FilesUpload(event) {
-      if (!requireOrganizerAccess("adicionar ficheiros MP3")) {
-        event.target.value = "";
-        return;
-      }
-      const files = Array.from(event.target.files || []).filter(f =>
-        f.type === "audio/mpeg" || f.type === "audio/mp3" || /\.mp3$/i.test(f.name)
-      );
-      if (!files.length) {
-        showToast("Seleciona ficheiros de áudio .mp3 válidos.");
-        event.target.value = "";
-        return;
-      }
-
-      const availableSlots = MAX_MP3_TRACKS - mp3Playlist.length;
-      if (availableSlots <= 0) {
-        showToast(`Limite máximo de ${MAX_MP3_TRACKS} ficheiros MP3 atingido.`);
-        event.target.value = "";
-        return;
-      }
-
-      const selected = files.slice(0, availableSlots);
-      const wasEmpty = mp3Playlist.length === 0;
-      selected.forEach(file => {
-        mp3Playlist.push({
-          id: "mp3_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-          name: file.name.replace(/\.mp3$/i, ""),
-          url: URL.createObjectURL(file)
-        });
-      });
-
-      if (wasEmpty && mp3Playlist.length > 0) {
-        currentMp3Index = 0;
-        playMp3AtIndex(0, true);
-      } else {
-        renderMp3Bar();
-      }
-
-      if (files.length > availableSlots) {
-        showToast(`Adicionados ${selected.length} MP3 (limite de ${MAX_MP3_TRACKS} faixas).`);
-      } else {
-        showToast(`Adicionados ${selected.length} ficheiro(s) MP3 em loop.`);
-      }
-      event.target.value = "";
-    }
+    function handleMp3FilesUpload() { return; }
 
     function playMp3AtIndex(index, autoPlay = true) {
       const audio = getMp3AudioElement();
@@ -2266,7 +1636,10 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       audio.load();
       renderMp3Bar();
       if (autoPlay) {
-        audio.play().catch(() => {
+        mp3UserPaused = false;
+        audio.play().then(() => {
+          renderMp3Bar();
+        }).catch(() => {
           showToast("Clica em 'Reproduzir' para iniciar o som ambiente.");
           renderMp3Bar();
         });
@@ -2292,8 +1665,10 @@ Introduz o PIN de organizador para ${actionLabel}:`);
         return;
       }
       if (audio.paused) {
-        audio.play().catch(() => {});
+        mp3UserPaused = false;
+        audio.play().then(() => renderMp3Bar()).catch(() => renderMp3Bar());
       } else {
+        mp3UserPaused = true;
         audio.pause();
       }
       renderMp3Bar();
@@ -2323,48 +1698,9 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       renderMp3Bar();
     }
 
-    function removeMp3AtIndex(idx) {
-      if (!requireOrganizerAccess("remover ficheiros MP3")) return;
-      const removed = mp3Playlist[idx];
-      if (!removed) return;
-      if (removed.url && !removed.fromRepo) URL.revokeObjectURL(removed.url);
-      mp3Playlist.splice(idx, 1);
+    function removeMp3AtIndex() { return; }
 
-      const audio = getMp3AudioElement();
-      if (!mp3Playlist.length) {
-        currentMp3Index = -1;
-        if (audio) {
-          audio.pause();
-          audio.removeAttribute("src");
-          audio.load();
-        }
-      } else if (idx < currentMp3Index) {
-        currentMp3Index = Math.max(0, currentMp3Index - 1);
-      } else if (idx === currentMp3Index) {
-        currentMp3Index = currentMp3Index % mp3Playlist.length;
-        const wasPlaying = audio && !audio.paused;
-        playMp3AtIndex(currentMp3Index, wasPlaying);
-      }
-      renderMp3Bar();
-      showToast("Faixa MP3 removida.");
-    }
-
-    function clearMp3Playlist() {
-      if (!requireOrganizerAccess("limpar a lista de MP3")) return;
-      mp3Playlist.forEach(item => {
-        if (item.url && !item.fromRepo) URL.revokeObjectURL(item.url);
-      });
-      mp3Playlist = [];
-      currentMp3Index = -1;
-      const audio = getMp3AudioElement();
-      if (audio) {
-        audio.pause();
-        audio.removeAttribute("src");
-        audio.load();
-      }
-      renderMp3Bar();
-      showToast("Lista de MP3 limpa.");
-    }
+    function clearMp3Playlist() { return; }
 
     function renderMp3Bar() {
       const audio = getMp3AudioElement();
@@ -2551,7 +1887,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
         const res = computeTrainingStandings(tr);
         if (res.isComplete) {
           totalCompletedTrainings++;
-          const winnerTeam = res.standings?.[0]?.team;
+          const winnerTeam = res.rows?.[0]?.team;
           if (winnerTeam) {
             state.players.forEach(p => {
               if (p.team === winnerTeam && presentSet.has(p.id) && statsMap[p.id]) {
@@ -2657,129 +1993,17 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       }
     }
 
-    function uploadTournamentLogo(event) {
-      if (!requireOrganizerAccess("alterar o logo do torneio")) {
-        event.target.value = "";
-        return;
-      }
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const size = 140;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          const minSide = Math.min(img.width, img.height);
-          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
-          state.tournamentLogo = canvas.toDataURL("image/png");
-          persistState();
-          renderAll();
-          showToast("Logo oficial do torneio atualizado!");
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-      event.target.value = "";
-    }
+    function uploadTournamentLogo() { return; }
 
-    function removeTournamentLogo() {
-      if (!requireOrganizerAccess("remover o logo do torneio")) return;
-      state.tournamentLogo = "";
-      persistState();
-      renderAll();
-      showToast("Logo do torneio removido.");
-    }
+    function removeTournamentLogo() { return; }
 
-    function uploadTeamLogo(teamName, event) {
-      if (!requireOrganizerAccess("alterar o logo da equipa")) {
-        event.target.value = "";
-        return;
-      }
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const size = 96;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          const minSide = Math.min(img.width, img.height);
-          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
-          state.teamLogos = state.teamLogos || {};
-          state.teamLogos[teamName] = canvas.toDataURL("image/png");
-          persistState();
-          renderAll();
-          showToast(`Logo atualizado para ${teamName}`);
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-      event.target.value = "";
-    }
+    function uploadTeamLogo() { return; }
 
-    function removeTeamLogo(teamName) {
-      if (!requireOrganizerAccess("remover o logo da equipa")) return;
-      if (!state.teamLogos) return;
-      state.teamLogos[teamName] = "";
-      persistState();
-      renderAll();
-      showToast(`Logo removido para ${teamName}`);
-    }
+    function removeTeamLogo() { return; }
 
-    function toggleXmasEdition(checked) {
-      if (!requireOrganizerAccess("alterar a Edição Especial de Natal")) {
-        const cb = document.getElementById("xmasEditionToggle");
-        if (cb) cb.checked = Boolean(state.xmasEdition);
-        return;
-      }
-      state.xmasEdition = Boolean(checked);
-      persistState();
-      renderAll();
-      showToast(state.xmasEdition ? "🎄 Edição Especial de Natal ativada!" : "Edição normal do torneio ativa.");
-    }
+    function toggleXmasEdition() { return; }
 
-    function addCoachPlayer() {
-      if (!requireOrganizerAccess("adicionar treinadores")) return;
-      const nameInput = document.getElementById("coachNameInput");
-      const teamSelect = document.getElementById("coachTeamSelect");
-      const gkInput = document.getElementById("coachIsGkInput");
-      const name = (nameInput?.value || "").trim();
-      const team = teamSelect?.value || TEAMS[0];
-      const isGk = Boolean(gkInput?.checked);
-
-      if (!name) {
-        showToast("Indica o nome do treinador.");
-        return;
-      }
-
-      const currentCoaches = state.players.filter(p => p.isCoach);
-      if (currentCoaches.length >= 3) {
-        showToast("Limite de 3 treinadores atingido (1 por equipa). Remove um para adicionar outro.");
-        return;
-      }
-
-      state.players.push({
-        id: "p_coach_" + Date.now(),
-        name,
-        team,
-        isGk,
-        isCoach: true,
-        photo: ""
-      });
-
-      nameInput.value = "";
-      if (gkInput) gkInput.checked = false;
-      persistState();
-      renderAll();
-      showToast(`Treinador ${name} adicionado à equipa ${team}!`);
-    }
+    function addCoachPlayer() { return; }
 
     function renderCoachesSection() {
       const toggleEl = document.getElementById("xmasEditionToggle");
@@ -2829,68 +2053,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
         .trim();
     }
 
-    function handleBulkPlayerPhotos(event) {
-      if (!requireOrganizerAccess("carregar fotos dos atletas")) {
-        event.target.value = "";
-        return;
-      }
-      const files = Array.from(event.target.files || []);
-      if (!files.length) return;
-
-      let matchedCount = 0;
-      const unmatched = [];
-      const matchedNames = [];
-
-      const promises = files.map(file => new Promise(resolve => {
-        const normFile = normalizePhotoName(file.name);
-        const player = state.players.find(p => {
-          const normPlayer = normalizePhotoName(p.name);
-          return normFile === normPlayer || normFile.includes(normPlayer) || normPlayer.includes(normFile);
-        });
-
-        if (!player) {
-          unmatched.push(file.name);
-          resolve();
-          return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = e => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement("canvas");
-            const size = 120;
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext("2d");
-            const minSide = Math.min(img.width, img.height);
-            ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
-            player.photo = canvas.toDataURL("image/jpeg", 0.82);
-            matchedCount++;
-            matchedNames.push(`${file.name} → ${player.name}`);
-            resolve();
-          };
-          img.onerror = () => { unmatched.push(file.name); resolve(); };
-          img.src = e.target.result;
-        };
-        reader.onerror = () => { unmatched.push(file.name); resolve(); };
-        reader.readAsDataURL(file);
-      }));
-
-      Promise.all(promises).then(() => {
-        persistState();
-        renderAll();
-        const reportEl = document.getElementById("bulkPhotoReport");
-        if (reportEl) {
-          reportEl.innerHTML =
-            `<strong>${matchedCount}</strong> foto(s) atribuída(s)` +
-            (matchedNames.length ? `: ${matchedNames.join(", ")}` : "") +
-            (unmatched.length ? `<br><span class="muted">Sem correspondência: ${unmatched.join(", ")}</span>` : "");
-        }
-        showToast(`${matchedCount} foto(s) atribuída(s)!`);
-        event.target.value = "";
-      });
-    }
+    function handleBulkPlayerPhotos() { return; }
 
     function getTrainingWinner(tr) {
       const res = computeTrainingStandings(tr);
@@ -2898,44 +2061,9 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       return res.rows[0].team;
     }
 
-    function uploadWinnerPhoto(event) {
-      if (!requireOrganizerAccess("carregar foto da vencedora")) {
-        event.target.value = "";
-        return;
-      }
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const tr = getCurrentTraining();
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
-          const maxW = 1000;
-          const scale = img.width > maxW ? maxW / img.width : 1;
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          tr.winnerPhoto = canvas.toDataURL("image/jpeg", 0.84);
-          persistState();
-          renderAll();
-          showToast(`Foto da equipa vencedora guardada em ${tr.name}!`);
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-      event.target.value = "";
-    }
+    function uploadWinnerPhoto() { return; }
 
-    function removeWinnerPhoto() {
-      if (!requireOrganizerAccess("remover foto da vencedora")) return;
-      const tr = getCurrentTraining();
-      tr.winnerPhoto = "";
-      persistState();
-      renderAll();
-      showToast("Foto da equipa vencedora removida.");
-    }
+    function removeWinnerPhoto() { return; }
 
     function renderChampionsGallery() {
       const grid = document.getElementById("championsGalleryGrid");
@@ -3096,60 +2224,9 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       document.getElementById("playerProfileModal").classList.add("open");
     }
 
-    function enablePlayerPersonalEdit(playerId) {
-      if (!requireOrganizerAccess("editar dados pessoais do atleta")) return;
-      const player = state.players.find(p => p.id === playerId);
-      if (!player) return;
-      const personal = player.personal || {};
-      const fullName = personal.fullName || player.name || "";
-      const dob = personal.dob || "";
-      const heightVal = (personal.height === null || personal.height === undefined) ? "" : personal.height;
-      const weightVal = (personal.weight === null || personal.weight === undefined) ? "" : personal.weight;
+    function enablePlayerPersonalEdit() { return; }
 
-      document.getElementById("profilePersonalFields").innerHTML = `
-        <div class="profile-field">
-          <label for="editPersonalFullName">Nome completo</label>
-          <input type="text" id="editPersonalFullName" style="width:100%;" value="${escapeHtmlAttr(fullName)}" />
-        </div>
-        <div class="profile-field">
-          <label for="editPersonalDob">Data de nascimento</label>
-          <input type="date" id="editPersonalDob" style="width:100%;" value="${escapeHtmlAttr(dob)}" />
-        </div>
-        <div class="profile-field">
-          <label for="editPersonalHeight">Altura (m)</label>
-          <input type="number" step="0.01" min="0.5" max="2.5" id="editPersonalHeight" style="width:100%;" placeholder="Ex.: 1.75" value="${escapeHtmlAttr(heightVal)}" />
-        </div>
-        <div class="profile-field">
-          <label for="editPersonalWeight">Peso (kg)</label>
-          <input type="number" step="0.05" min="15" max="180" id="editPersonalWeight" style="width:100%;" placeholder="Ex.: 65.5" value="${escapeHtmlAttr(weightVal)}" />
-        </div>
-      `;
-      document.getElementById("btnEditPlayerPersonal").style.display = "none";
-      document.getElementById("btnSavePlayerPersonal").style.display = "inline-flex";
-    }
-
-    function savePlayerPersonalEdit(playerId) {
-      if (!requireOrganizerAccess("guardar dados pessoais do atleta")) return;
-      const player = state.players.find(p => p.id === playerId);
-      if (!player) return;
-      const fullName = document.getElementById("editPersonalFullName").value.trim();
-      const dob = document.getElementById("editPersonalDob").value.trim();
-      const hRaw = document.getElementById("editPersonalHeight").value.trim();
-      const wRaw = document.getElementById("editPersonalWeight").value.trim();
-      const hNum = hRaw === "" ? null : Number(hRaw);
-      const wNum = wRaw === "" ? null : Number(wRaw);
-
-      player.personal = {
-        fullName: fullName || player.name,
-        dob,
-        height: (hNum !== null && Number.isFinite(hNum)) ? hNum : null,
-        weight: (wNum !== null && Number.isFinite(wNum)) ? wNum : null
-      };
-      persistState();
-      renderAll();
-      openPlayerProfileModal(playerId);
-      showToast("Informações pessoais guardadas.");
-    }
+    function savePlayerPersonalEdit() { return; }
 
     function renderAll() {
       renderTournamentBranding();
@@ -3265,6 +2342,28 @@ Introduz o PIN de organizador para ${actionLabel}:`);
           <div><strong>🎯 ${s.assists}</strong></div>
         </div>
       `).join("");
+
+      const attBody = document.getElementById("geralAttendanceBody");
+      const attSub = document.getElementById("geralAttendanceSub");
+      if (attSub) {
+        attSub.innerHTML = `Total de treinos concluídos: <strong>${completedCount}</strong> · Presenças e % por atleta`;
+      }
+      if (attBody) {
+        const attSorted = [...pStats].sort((a, b) => b.partPct - a.partPct || b.trainingsAttended - a.trainingsAttended || a.player.name.localeCompare(b.player.name, "pt"));
+        attBody.innerHTML = attSorted.map(item => `
+          <tr>
+            <td>
+              <div class="player-cell">
+                ${playerAvatarHtml(item.player)}
+                <strong>${escapeHtmlAttr(item.player.name)}</strong>
+              </div>
+            </td>
+            <td>${teamBadgeHtml(item.player.team)}</td>
+            <td class="num">${item.trainingsAttended} / ${completedCount}</td>
+            <td class="num"><strong>${item.partPct}%</strong></td>
+          </tr>
+        `).join("");
+      }
     }
 
     function getCurrentTraining() {
@@ -3370,69 +2469,15 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       applyReadOnlyLocks();
     }
 
-    function updateMatchScore(idx, field, val) {
-      if (!requireOrganizerAccess("alterar resultados")) {
-        renderTrainingTab();
-        applyReadOnlyLocks();
-        return;
-      }
-      const tr = getCurrentTraining();
-      const parsed = val === "" ? null : Math.max(0, parseInt(val, 10));
-      tr.matches[idx][field] = Number.isNaN(parsed) ? null : parsed;
-      persistState();
-      renderAll();
-    }
+    function updateMatchScore() { return; }
 
-    function onPenaltiesInput() {
-      if (!requireOrganizerAccess("alterar penáltis")) {
-        renderTrainingTab();
-        applyReadOnlyLocks();
-        return;
-      }
-      const tr = getCurrentTraining();
-      const aVal = document.getElementById("penScoreA").value;
-      const bVal = document.getElementById("penScoreB").value;
-      tr.penalties = {
-        a: aVal === "" ? null : Math.max(0, parseInt(aVal, 10) || 0),
-        b: bVal === "" ? null : Math.max(0, parseInt(bVal, 10) || 0)
-      };
-      persistState();
-      renderAll();
-    }
+    function onPenaltiesInput() { return; }
 
-    function clearPenalties() {
-      if (!requireOrganizerAccess("limpar penáltis")) return;
-      const tr = getCurrentTraining();
-      tr.penalties = { a: null, b: null };
-      persistState();
-      renderAll();
-    }
+    function clearPenalties() { return; }
 
-    function saveCurrentTraining() {
-      if (!requireOrganizerAccess("guardar o treino")) return;
-      persistState();
-      renderAll();
-      showToast("Treino guardado com sucesso!");
-    }
+    function saveCurrentTraining() { return; }
 
-    function addNewTraining() {
-      if (!requireOrganizerAccess("criar um novo treino")) return;
-      const name = prompt("Nome ou data do novo treino (ex.: Treino 03-06-27):");
-      if (!name || !name.trim()) return;
-      const newTr = {
-        id: "t_" + Date.now(),
-        name: name.trim(),
-        matches: DEFAULT_SCHEDULE_TEMPLATE.map(m => ({ ...m, g1: null, g2: null, events: [] })),
-        penalties: { a: null, b: null },
-        presentPlayerIds: [],
-        winnerPhoto: ""
-      };
-      state.trainings.push(newTr);
-      state.selectedTrainingId = newTr.id;
-      persistState();
-      renderAll();
-      showToast(`Criado ${newTr.name}`);
-    }
+    function addNewTraining() { return; }
 
     function openMatchModal(matchIdx) {
       state.activeModalMatchIdx = matchIdx;
@@ -3457,37 +2502,9 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       ).join("");
     }
 
-    function addMatchEvent() {
-      if (!requireOrganizerAccess("registar golos ou assistências")) return;
-      const tr = getCurrentTraining();
-      const m = tr.matches[state.activeModalMatchIdx];
-      const team = document.getElementById("eventTeamSelect").value;
-      const playerId = document.getElementById("eventPlayerSelect").value;
-      const type = document.getElementById("eventTypeSelect").value;
-      if (!playerId) return;
+    function addMatchEvent() { return; }
 
-      m.events = m.events || [];
-      m.events.push({
-        id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        team,
-        playerId,
-        type
-      });
-
-      persistState();
-      renderMatchEventsList();
-      renderAll();
-    }
-
-    function removeMatchEvent(evId) {
-      if (!requireOrganizerAccess("remover eventos de jogo")) return;
-      const tr = getCurrentTraining();
-      const m = tr.matches[state.activeModalMatchIdx];
-      m.events = (m.events || []).filter(e => e.id !== evId);
-      persistState();
-      renderMatchEventsList();
-      renderAll();
-    }
+    function removeMatchEvent() { return; }
 
     function renderMatchEventsList() {
       const tr = getCurrentTraining();
@@ -3515,43 +2532,9 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       }).join("");
     }
 
-    function openAttendanceModal() {
-      if (!requireOrganizerAccess("editar presenças do treino")) return;
-      const tr = getCurrentTraining();
-      document.getElementById("attModalSub").textContent = `${tr.name} · Marca quem esteve presente neste treino`;
-      const presentSet = new Set(tr.presentPlayerIds || []);
+    function openAttendanceModal() { return; }
 
-      document.getElementById("attendanceGrid").innerHTML = TEAMS.map(team => {
-        const list = state.players.filter(p => p.team === team);
-        return `
-          <div class="att-col">
-            <div style="margin-bottom:8px;">${teamBadgeHtml(team)}</div>
-            ${list.map(p => `
-              <div class="att-player">
-                <label>
-                  <input type="checkbox" ${presentSet.has(p.id) ? "checked" : ""} onchange="togglePlayerAttendance('${p.id}', this.checked)" />
-                  ${playerAvatarHtml(p)}
-                  <span>${p.name}${p.isCoach ? " 🎄" : ""}${p.isGk ? " 🧤" : ""}</span>
-                </label>
-              </div>
-            `).join("")}
-          </div>
-        `;
-      }).join("");
-
-      document.getElementById("attendanceModal").classList.add("open");
-    }
-
-    function togglePlayerAttendance(playerId, checked) {
-      if (!requireOrganizerAccess("editar presenças")) return;
-      const tr = getCurrentTraining();
-      const set = new Set(tr.presentPlayerIds || []);
-      if (checked) set.add(playerId);
-      else set.delete(playerId);
-      tr.presentPlayerIds = Array.from(set);
-      persistState();
-      renderAll();
-    }
+    function togglePlayerAttendance() { return; }
 
 
     function renderPresencasTab() {
@@ -3635,6 +2618,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
             <td class="num"><strong>${item.winPct}%</strong></td>
             <td class="num"><strong>${item.goals}</strong></td>
             <td class="num">${item.assists}</td>
+            <td class="num"><strong>${item.tournamentWins}</strong></td>
             <td>${formHtml}</td>
           </tr>
         `;
@@ -3688,147 +2672,19 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       }).join("");
     }
 
-    function uploadPlayerPhoto(playerId, event) {
-      if (!requireOrganizerAccess("carregar foto")) {
-        event.target.value = "";
-        return;
-      }
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const size = 120;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          const minSide = Math.min(img.width, img.height);
-          ctx.drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
-          const pl = state.players.find(x => x.id === playerId);
-          if (pl) {
-            pl.photo = canvas.toDataURL("image/jpeg", 0.82);
-            persistState();
-            renderAll();
-            showToast(`Foto atualizada para ${pl.name}`);
-          }
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-      event.target.value = "";
-    }
+    function uploadPlayerPhoto() { return; }
 
-    function removePlayer(playerId) {
-      if (!requireOrganizerAccess("remover elemento")) return;
-      state.players = state.players.filter(p => p.id !== playerId);
-      persistState();
-      renderAll();
-    }
+    function removePlayer() { return; }
 
-    function openNewPlayerModal() {
-      if (!requireOrganizerAccess("adicionar atleta")) return;
-      document.getElementById("newPlayerName").value = "";
-      document.getElementById("newPlayerIsGk").checked = false;
-      document.getElementById("playerModal").classList.add("open");
-    }
+    function openNewPlayerModal() { return; }
 
-    function saveNewPlayer() {
-      if (!requireOrganizerAccess("guardar novo atleta")) return;
-      const name = document.getElementById("newPlayerName").value.trim();
-      const team = document.getElementById("newPlayerTeam").value;
-      const isGk = document.getElementById("newPlayerIsGk").checked;
-      if (!name) return;
+    function saveNewPlayer() { return; }
 
-      state.players.push({
-        id: "p_" + Date.now(),
-        name,
-        team,
-        isGk,
-        isCoach: false,
-        photo: ""
-      });
-      persistState();
-      closeModal("playerModal");
-      renderAll();
-      showToast(`${name} adicionado à equipa ${team}`);
-    }
+    function importDraftText() { return; }
 
-    function importDraftText() {
-      if (!requireOrganizerAccess("aplicar o Draft")) return;
-      const text = document.getElementById("draftPasteArea").value;
-      if (!text.trim()) return;
+    function openDriveModal() { return; }
 
-      let currentTeam = null;
-      const parsedByTeam = {
-        "Sintrense Amarelo": [],
-        "Sintrense Vermelho": [],
-        "Sintrense Verde": []
-      };
-
-      text.split(/\r?\n/).forEach(line => {
-        const clean = line.trim();
-        if (!clean) return;
-        const lower = clean.toLowerCase();
-        if (lower.includes("amarelo") || lower.includes("amarela")) currentTeam = "Sintrense Amarelo";
-        else if (lower.includes("verde")) currentTeam = "Sintrense Verde";
-        else if (lower.includes("vermelho") || lower.includes("vermelha")) currentTeam = "Sintrense Vermelho";
-
-        const afterColon = clean.includes(":") ? clean.split(":").slice(1).join(":") : clean;
-        if (currentTeam) {
-          afterColon.split(/[,;|•]/).forEach(part => {
-            const pName = part.replace(/\(.*?\)/g, "").trim();
-            if (pName && !["sintrense amarelo", "sintrense verde", "sintrense vermelho", "amarela", "amarelo", "verde", "vermelha", "vermelho", "equipa", "sintrense"].includes(pName.toLowerCase())) {
-              parsedByTeam[currentTeam].push(pName);
-            }
-          });
-        }
-      });
-
-      const existingByName = new Map(state.players.map(p => [p.name.toLowerCase(), p]));
-      const nextPlayers = [...state.players.filter(p => p.isCoach)];
-
-      TEAMS.forEach(team => {
-        const names = parsedByTeam[team];
-        if (!names.length) {
-          state.players.filter(p => p.team === team && !p.isCoach).forEach(p => nextPlayers.push(p));
-        } else {
-          names.forEach((n, idx) => {
-            const prev = existingByName.get(n.toLowerCase());
-            nextPlayers.push({
-              id: prev ? prev.id : `p_${team.toLowerCase().replace(/\s+/g, "_")}_${idx}_${Date.now()}`,
-              name: n,
-              team,
-              isGk: prev ? prev.isGk : (idx === 0),
-              isCoach: false,
-              photo: prev ? prev.photo : ""
-            });
-          });
-        }
-      });
-
-      state.players = nextPlayers;
-      persistState();
-      renderAll();
-      showToast("Plantéis atualizados a partir do Draft!");
-    }
-
-    function openDriveModal() {
-      if (!requireOrganizerAccess("configurar Google Drive / Excel")) return;
-      document.getElementById("driveUrlInput").value = state.driveUrl || "";
-      const sel = document.getElementById("autoSyncIntervalSelect");
-      if (sel) sel.value = String(state.autoSyncMinutes ?? 5);
-      document.getElementById("driveModal").classList.add("open");
-    }
-
-    function onAutoSyncIntervalChange(val) {
-      if (!requireOrganizerAccess("alterar frequência de sincronização")) return;
-      state.autoSyncMinutes = parseInt(val, 10) || 0;
-      persistState();
-      setupAutoSyncTimer();
-      showToast(state.autoSyncMinutes > 0 ? `Sincronização automática a cada ${state.autoSyncMinutes} min.` : "Sincronização automática desativada.");
-    }
+    function onAutoSyncIntervalChange() { return; }
 
     function setupAutoSyncTimer() {
       if (autoSyncTimerId) {
@@ -4015,26 +2871,7 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       }
     }
 
-    function handleXlsxUpload(event) {
-      if (!requireOrganizerAccess("importar ficheiro Excel")) {
-        event.target.value = "";
-        return;
-      }
-      const file = event.target.files?.[0];
-      if (!file) return;
-      if (typeof XLSX === "undefined") {
-        showToast("Biblioteca XLSX indisponível.");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = e => {
-        const data = new Uint8Array(e.target.result);
-        const wb = XLSX.read(data, { type: "array" });
-        parseWorkbookToState(wb, false);
-      };
-      reader.readAsArrayBuffer(file);
-      event.target.value = "";
-    }
+    function handleXlsxUpload() { return; }
 
     function buildExportUrls(rawUrl) {
       const trimmed = rawUrl.trim();
@@ -4199,49 +3036,12 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       showToast("Backup JSON exportado!");
     }
 
-    function importJsonBackup(event) {
-      if (!requireOrganizerAccess("restaurar backup JSON")) {
-        event.target.value = "";
-        return;
-      }
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (!parsed || !Array.isArray(parsed.players) || !Array.isArray(parsed.trainings)) {
-            throw new Error("Formato inválido");
-          }
-          state = { ...buildDefaultState(), ...parsed };
-          persistState();
-          renderAll();
-          setupAutoSyncTimer();
-          showToast("Backup JSON restaurado com sucesso!");
-        } catch (err) {
-          showToast("Ficheiro JSON inválido ou corrompido.");
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = "";
-    }
+    function importJsonBackup() { return; }
 
-    function resetAllData() {
-      if (!requireOrganizerAccess("repor todos os dados")) return;
-      if (!confirm("Repor todos os dados para o estado inicial?")) return;
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem("champions_carreirinha_v3_state");
-      localStorage.removeItem("champions_carreirinha_v2_state");
-      state = buildDefaultState();
-      persistState();
-      renderAll();
-      loadRepoMediaManifest();
-      loadRepoMp3Playlist();
-      loadRepoWorkbook();
-      showToast("Dados repostos.");
-    }
+    function resetAllData() { return; }
 
     async function bootApp() {
+      installGlobalMp3AutoplayUnlock();
       renderAll();
       setupAutoSyncTimer();
       await loadRepoMediaManifest();
@@ -4249,6 +3049,12 @@ Introduz o PIN de organizador para ${actionLabel}:`);
       const loadedRepo = await loadRepoWorkbook();
       if (!loadedRepo && state.driveUrl) {
         await syncFromDriveUrl(true);
+      }
+      if (!mp3UserPaused && mp3Playlist.length > 0) {
+        const audio = getMp3AudioElement();
+        if (audio && audio.paused) {
+          forcePlayCurrentMp3(true);
+        }
       }
     }
 
