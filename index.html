@@ -1811,6 +1811,40 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
+    const APP_BUILD_ID = "v10";
+
+    function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
+      if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
+      if (/^(data:|blob:|mailto:|tel:|javascript:)/i.test(rawUrl.trim())) return rawUrl;
+      const sep = rawUrl.includes("?") ? "&" : "?";
+      return `${rawUrl}${sep}v=${encodeURIComponent(ver)}`;
+    }
+
+    async function checkLatestVersionAndReload() {
+      try {
+        const resp = await fetch(`./version.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!resp.ok) return false;
+        const data = await resp.json();
+        const remoteVer = data && typeof data.version === "string" ? data.version.trim() : "";
+        if (!remoteVer || remoteVer === APP_BUILD_ID) return false;
+
+        const guardKey = `champions_auto_reloaded_to_${remoteVer}`;
+        if (window.sessionStorage && sessionStorage.getItem(guardKey) === "1") {
+          return false;
+        }
+        if (window.sessionStorage) {
+          sessionStorage.setItem(guardKey, "1");
+        }
+
+        const nextUrl = `${window.location.pathname}?v=${encodeURIComponent(remoteVer)}`;
+        window.location.replace(nextUrl);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+
     function mapTeamName(name) {
       if (!name) return name;
       const n = String(name).trim().toLowerCase();
@@ -2004,7 +2038,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     async function loadRepoMp3Playlist() {
       try {
-        const resp = await fetch("./audio/playlist.json", { cache: "no-store" });
+        const resp = await fetch(appendCacheBust("./audio/playlist.json"), { cache: "no-store" });
         if (resp.ok) {
           const items = await resp.json();
           if (Array.isArray(items) && items.length) {
@@ -2046,13 +2080,13 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     async function loadRepoMediaManifest() {
       try {
-        const resp = await fetch("./img/media.json", { cache: "no-store" });
+        const resp = await fetch(appendCacheBust("./img/media.json"), { cache: "no-store" });
         if (!resp.ok) return;
         const media = await resp.json();
         if (!media || typeof media !== "object") return;
 
         if (media.tournamentLogo && !state.tournamentLogo) {
-          state.tournamentLogo = String(media.tournamentLogo);
+          state.tournamentLogo = appendCacheBust(String(media.tournamentLogo));
         }
 
         if (media.teamLogos && typeof media.teamLogos === "object") {
@@ -2060,7 +2094,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
           Object.entries(media.teamLogos).forEach(([rawTeam, url]) => {
             const team = mapTeamName(rawTeam);
             if (url && !state.teamLogos[team]) {
-              state.teamLogos[team] = String(url);
+              state.teamLogos[team] = appendCacheBust(String(url));
             }
           });
         }
@@ -2075,7 +2109,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
             if (p.photo) return;
             const normP = normalizePhotoName(p.name);
             if (byNormName.has(normP)) {
-              p.photo = byNormName.get(normP);
+              p.photo = appendCacheBust(byNormName.get(normP));
             }
           });
         }
@@ -2090,7 +2124,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
               normKey === t.name.toLowerCase().replace(/^treino\s+/i, "")
             );
             if (tr && !tr.winnerPhoto) {
-              tr.winnerPhoto = String(url);
+              tr.winnerPhoto = appendCacheBust(String(url));
             }
           });
         }
@@ -2109,7 +2143,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       ];
       for (const path of candidates) {
         try {
-          const resp = await fetch(path, { cache: "no-store" });
+          const resp = await fetch(appendCacheBust(path), { cache: "no-store" });
           if (!resp.ok) continue;
           const buf = await resp.arrayBuffer();
           if (typeof XLSX !== "undefined") {
@@ -4238,6 +4272,8 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
     function resetAllData() { return; }
 
     async function bootApp() {
+      const redirected = await checkLatestVersionAndReload();
+      if (redirected) return;
       installGlobalMp3AutoplayUnlock();
       renderAll();
       setupAutoSyncTimer();
