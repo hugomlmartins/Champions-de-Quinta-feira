@@ -1856,7 +1856,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v15";
+    const APP_BUILD_ID = "v16";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -3997,83 +3997,118 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
       // Also parse personal athlete sheet (e.g., Ficha de Pesagem) if present in workbook
       let personalUpdated = 0;
+      const formatHeightMeters = (rawVal) => {
+        if (rawVal === "" || rawVal === null || rawVal === undefined) return null;
+        if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
+          return rawVal > 3 ? Number((rawVal / 100).toFixed(2)) : Number(rawVal.toFixed(2));
+        }
+        const cleaned = String(rawVal).trim().replace(",", ".");
+        if (!cleaned) return null;
+        const num = Number(cleaned);
+        if (isNaN(num) || num <= 0) return cleaned;
+        return num > 3 ? Number((num / 100).toFixed(2)) : Number(num.toFixed(2));
+      };
+
+      const formatWeightKg = (rawVal) => {
+        if (rawVal === "" || rawVal === null || rawVal === undefined) return null;
+        if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
+          return Number(rawVal.toFixed(1));
+        }
+        const cleaned = String(rawVal).trim().replace(",", ".");
+        if (!cleaned) return null;
+        const num = Number(cleaned);
+        if (isNaN(num) || num <= 0) return cleaned;
+        return Number(num.toFixed(1));
+      };
+
       wb.SheetNames.forEach(sheetName => {
         const ws = wb.Sheets[sheetName];
         const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
         if (!Array.isArray(rows) || !rows.length) return;
 
-        const headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => String(c || "").toLowerCase().includes("nome do atleta")));
+        const headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => {
+          const h = normPlayerName(c);
+          return h.includes("nome do atleta") || h === "nome" || h.includes("atleta");
+        }));
         if (headerIdx === -1) return;
 
-        const hdr = rows[headerIdx].map(c => String(c || "").trim().toLowerCase());
-        const colName = hdr.findIndex(h => h.includes("nome do atleta") || h === "nome");
-        const colDob = hdr.findIndex(h => h.includes("nasc"));
-        const colHeight = hdr.findIndex(h => h.includes("altura"));
+        const hdr = rows[headerIdx].map(c => normPlayerName(c));
+        const colName = hdr.findIndex(h => h.includes("nome do atleta") || h === "nome" || h === "atleta");
+        const colDob = hdr.findIndex(h => h.includes("nasc") || h.includes("data"));
+        const colHeight = hdr.findIndex(h => h.includes("altura") || h === "alt");
         const colWeight = hdr.findIndex(h => h.includes("peso"));
         if (colName === -1) return;
+
+        const firstNameAliasMap = {
+          "miguel": "p_miguel",
+          "andre": "p_braz",
+          "braz": "p_braz",
+          "santi": "p_santi",
+          "santiago": "p_santi"
+        };
 
         for (let i = headerIdx + 1; i < rows.length; i++) {
           const r = rows[i];
           if (!Array.isArray(r)) continue;
           const rawName = String(r[colName] || "").trim();
-          if (!rawName || rawName.toLowerCase().startsWith("média") || rawName.toLowerCase().startsWith("mínimo") || rawName.toLowerCase().startsWith("máximo")) continue;
-
           const nFull = normPlayerName(rawName);
-          const fullNameAliasMap = {
-            "miguel silva": "miguel"
-          };
-          const aliasMap = {
-            "santiago": "santi",
-            "santi": "santiago"
-          };
-          const tokens = nFull.split(/\s+/).filter(Boolean);
-          const expandedNames = new Set([nFull]);
-          if (fullNameAliasMap[nFull]) {
-            expandedNames.add(fullNameAliasMap[nFull]);
-          }
-          tokens.forEach(tk => {
-            if (aliasMap[tk]) expandedNames.add(aliasMap[tk]);
-          });
+          if (!rawName || !nFull || nFull.startsWith("media") || nFull.startsWith("minimo") || nFull.startsWith("maximo")) continue;
 
+          const tokens = nFull.split(/\s+/).filter(Boolean);
           let targetP = null;
+
           if (nFull === "miguel silva") {
             targetP = state.players.find(p => p.id === "p_miguel") || null;
           } else if (nFull === "miguel miranda") {
             targetP = state.players.find(p => normPlayerName(p.personal?.fullName) === "miguel miranda") || null;
-          } else {
+          }
+
+          if (!targetP) {
             targetP = state.players.find(p => {
-              if (p.id === "p_miguel") return false;
               const pFull = normPlayerName(p.personal?.fullName);
               const pShort = normPlayerName(p.name);
-              return expandedNames.has(pFull) || expandedNames.has(pShort);
+              return (pFull && pFull === nFull) || (pShort && pShort === nFull);
             });
-            if (!targetP) {
-              targetP = state.players.find(p => {
-                if (p.id === "p_miguel") return false;
-                const pn = normPlayerName(p.name);
-                if (!pn || pn === "miguel") return false;
-                const candidates = [pn, ...(aliasMap[pn] ? [aliasMap[pn]] : [])];
-                return candidates.some(cand => nFull.startsWith(cand + " ") || nFull.endsWith(" " + cand) || nFull === cand);
-              });
+          }
+
+          if (!targetP) {
+            for (const tk of tokens) {
+              if (firstNameAliasMap[tk]) {
+                targetP = state.players.find(p => p.id === firstNameAliasMap[tk]) || null;
+                if (targetP) break;
+              }
             }
           }
 
+          if (!targetP) {
+            targetP = state.players.find(p => {
+              const pn = normPlayerName(p.name);
+              if (!pn) return false;
+              return tokens.includes(pn) || nFull.startsWith(pn + " ") || nFull.endsWith(" " + pn);
+            });
+          }
 
           let dobStr = "";
           const dobRaw = colDob >= 0 ? r[colDob] : "";
           if (dobRaw instanceof Date && !isNaN(dobRaw)) {
-            dobStr = dobRaw.toISOString().slice(0, 10);
+            const dd = String(dobRaw.getUTCDate()).padStart(2, "0");
+            const mm = String(dobRaw.getUTCMonth() + 1).padStart(2, "0");
+            const yyyy = dobRaw.getUTCFullYear();
+            dobStr = `${dd}-${mm}-${yyyy}`;
           } else if (typeof dobRaw === "number" && dobRaw > 20000) {
             const dt = new Date(Math.round((dobRaw - 25569) * 86400 * 1000));
-            if (!isNaN(dt)) dobStr = dt.toISOString().slice(0, 10);
-          } else if (dobRaw) {
+            if (!isNaN(dt)) {
+              const dd = String(dt.getUTCDate()).padStart(2, "0");
+              const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+              const yyyy = dt.getUTCFullYear();
+              dobStr = `${dd}-${mm}-${yyyy}`;
+            }
+          } else if (dobRaw !== null && dobRaw !== undefined && String(dobRaw).trim() !== "") {
             dobStr = String(dobRaw).trim();
           }
 
-          const hVal = colHeight >= 0 && r[colHeight] !== "" && r[colHeight] !== null && r[colHeight] !== undefined && !isNaN(Number(r[colHeight]))
-            ? Number(r[colHeight]) : null;
-          const wVal = colWeight >= 0 && r[colWeight] !== "" && r[colWeight] !== null && r[colWeight] !== undefined && !isNaN(Number(r[colWeight]))
-            ? Number(r[colWeight]) : null;
+          const hVal = colHeight >= 0 ? formatHeightMeters(r[colHeight]) : null;
+          const wVal = colWeight >= 0 ? formatWeightKg(r[colWeight]) : null;
 
           if (targetP) {
             targetP.personal = {
