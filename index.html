@@ -1858,7 +1858,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v22";
+    const APP_BUILD_ID = "v23";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -2214,6 +2214,8 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
     // ============================================================
     //  FICHA PESSOAL DOS ATLETAS (Excel: folha "Ficha de Pesagem")
     // ============================================================
+    // Diagnóstico do Excel na ficha do atleta: só aparece se abrires o site com ?debug no endereço
+    const PERSONAL_DEBUG_UI = /[?&]debug(=|&|$)/.test(location.search);
     let personalSheetDebugInfo = "A carregar…";
     let personalSheetReportHtml = "";
     let personalSheetLoaded = false;
@@ -3239,7 +3241,7 @@ function getMp3AudioElement() {
           </div>
         </div>
 
-        <div class="card-sub" style="margin-top:10px; font-size:0.72rem; opacity:0.85;">
+        ${PERSONAL_DEBUG_UI ? `<div class="card-sub" style="margin-top:10px; font-size:0.72rem; opacity:0.85;">
           Fonte Excel: ${escapeHtmlAttr(personalSheetDebugInfo)}
           ${(personalSheetLoaded && !personalMatchedIds.has(player.id)) ? `<div style="margin-top:6px;">⚠️ Este atleta não foi encontrado na folha do Excel.</div>` : ""}
           ${personalSheetReportHtml}
@@ -3247,7 +3249,7 @@ function getMp3AudioElement() {
             <button type="button" class="small" onclick="document.getElementById('personalXlsxInput').click()">📂 Testar com ficheiro .xlsx local</button>
             <button type="button" class="small" onclick="reloadPersonalSheet()">🔄 Recarregar do repositório</button>
           </div>
-        </div>
+        </div>` : ""}
         <div id="profileEditControls" style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
           <button type="button" class="small" id="btnEditPlayerPersonal" onclick="enablePlayerPersonalEdit('${player.id}')">✏️ Editar Dados Pessoais</button>
           <button type="button" class="primary small" id="btnSavePlayerPersonal" style="display:none;" onclick="savePlayerPersonalEdit('${player.id}')">Guardar Dados</button>
