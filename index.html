@@ -1856,7 +1856,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v16";
+    const APP_BUILD_ID = "v17";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -2209,31 +2209,219 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       } catch (e) {}
     }
 
-    async function loadRepoWorkbook() {
-      const candidates = [
-        "./dados.xlsx", "./dados.xls",
-        "./Champions da Carreirinha.xlsx",
-        "./champions.xlsx", "./champions.xls",
-        "./resultados.xlsx", "./resultados.xls",
-        "./Ficha Atletas Sintrense S17 B.xlsx",
-        "./ficha-atletas.xlsx", "./atletas.xlsx"
-      ];
-      for (const path of candidates) {
-        try {
-          const resp = await fetch(appendCacheBust(path), { cache: "no-store" });
-          if (!resp.ok) continue;
-          const buf = await resp.arrayBuffer();
-          if (typeof XLSX !== "undefined") {
-            const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
-            parseWorkbookToState(wb, true, path);
-            return true;
-          }
-        } catch (e) {}
-      }
-      return false;
-    }
+    async function loadPersonalSheetWorkbook(path) {
+  try {
+    const resp = await fetch(appendCacheBust(path), { cache: "no-store" });
+    if (!resp.ok) return false;
+    const buf = await resp.arrayBuffer();
+    if (typeof XLSX === "undefined") return false;
+    const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+    parsePersonalWorkbookOnly(wb);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
 
-    function getMp3AudioElement() {
+function formatDobDisplay(rawDob) {
+  if (rawDob === null || rawDob === undefined || rawDob === "") return "";
+  if (rawDob instanceof Date && !isNaN(rawDob)) {
+    const dd = String(rawDob.getUTCDate()).padStart(2, "0");
+    const mm = String(rawDob.getUTCMonth() + 1).padStart(2, "0");
+    const yyyy = rawDob.getUTCFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+  if (typeof rawDob === "number" && rawDob > 20000 && typeof XLSX !== "undefined" && XLSX.SSF) {
+    const d = XLSX.SSF.parse_date_code(rawDob);
+    if (d && d.y && d.m && d.d) {
+      return `${String(d.d).padStart(2, "0")}/${String(d.m).padStart(2, "0")}/${d.y}`;
+    }
+  }
+  const s = String(rawDob).trim();
+  const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (isoMatch) {
+    return `${isoMatch[3].padStart(2, "0")}/${isoMatch[2].padStart(2, "0")}/${isoMatch[1]}`;
+  }
+  const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    return `${dmyMatch[1].padStart(2, "0")}/${dmyMatch[2].padStart(2, "0")}/${dmyMatch[3]}`;
+  }
+  return s;
+}
+
+function parsePersonalWorkbookOnly(wb) {
+  const formatHeightMeters = (rawVal) => {
+    if (rawVal === "" || rawVal === null || rawVal === undefined) return null;
+    if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
+      return rawVal > 3 ? Number((rawVal / 100).toFixed(2)) : Number(rawVal.toFixed(2));
+    }
+    const cleaned = String(rawVal).trim().replace(",", ".");
+    if (!cleaned) return null;
+    const num = Number(cleaned);
+    if (isNaN(num) || num <= 0) return cleaned;
+    return num > 3 ? Number((num / 100).toFixed(2)) : Number(num.toFixed(2));
+  };
+
+  const formatWeightKg = (rawVal) => {
+    if (rawVal === "" || rawVal === null || rawVal === undefined) return null;
+    if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
+      return Number(rawVal.toFixed(1));
+    }
+    const cleaned = String(rawVal).trim().replace(",", ".");
+    if (!cleaned) return null;
+    const num = Number(cleaned);
+    if (isNaN(num) || num <= 0) return cleaned;
+    return Number(num.toFixed(1));
+  };
+
+  const aliasMap = {
+    "duarte": "p_duarte",
+    "duarte vieira": "p_duarte",
+    "miguel": "p_miguel",
+    "miguel silva": "p_miguel",
+    "andre": "p_braz",
+    "andre braz": "p_braz",
+    "braz": "p_braz",
+    "santi": "p_santi",
+    "santiago": "p_santi",
+    "senica": "p_senica",
+    "ruben": "p_ruben",
+    "ruben reis": "p_ruben",
+    "rui": "p_rui",
+    "rui dias": "p_rui",
+    "rodrigo": "p_rodrigo",
+    "rodrigo duarte": "p_rodrigo",
+    "diogo": "p_diogo",
+    "diogo pires": "p_diogo",
+    "diogo marques": "p_diogo",
+    "antonio": "p_antonio",
+    "antonio pascoal": "p_antonio",
+    "teixeira": "p_teixeira",
+    "martim teixeira": "p_teixeira",
+    "braulio": "p_braulio",
+    "braulio neto": "p_braulio",
+    "rebocho": "p_rebocho",
+    "miguel rebocho": "p_rebocho",
+    "melo": "p_melo",
+    "martim melo": "p_melo",
+    "paredes": "p_paredes",
+    "jose paredes": "p_paredes",
+    "silvestre": "p_silvestre",
+    "rodrigo silvestre": "p_silvestre",
+    "vale": "p_vale",
+    "pedro vale": "p_vale",
+    "passarinho": "p_passarinho",
+    "francisco passarinho": "p_passarinho",
+    "saramago": "p_saramago",
+    "eduardo saramago": "p_saramago",
+    "parracho": "p_parracho",
+    "ruan": "p_ruan",
+    "pires": "p_pires",
+    "samir": "p_samir",
+    "samir cruz": "p_samir",
+    "kerem": "p_kerem",
+    "kerem sanver": "p_kerem",
+    "trindade": "p_trindade",
+    "daniel trindade": "p_trindade"
+  };
+
+  let updated = 0;
+
+  wb.SheetNames.forEach(sheetName => {
+    const ws = wb.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+    if (!Array.isArray(rows) || !rows.length) return;
+
+    const headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => {
+      const h = normPlayerName(c);
+      return h.includes("nome do atleta") || h === "nome" || h.includes("atleta");
+    }));
+    if (headerIdx === -1) return;
+
+    const hdr = rows[headerIdx].map(c => normPlayerName(c));
+    const colName = hdr.findIndex(h => h.includes("nome do atleta") || h === "nome" || h.includes("atleta"));
+    const colDob = hdr.findIndex(h => h.includes("nasc") || h.includes("data"));
+    const colHeight = hdr.findIndex(h => h.includes("altura") || h === "alt");
+    const colWeight = hdr.findIndex(h => h.includes("peso"));
+    if (colName === -1) return;
+
+    for (let i = headerIdx + 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (!Array.isArray(r)) continue;
+      const rawName = String(r[colName] || "").trim();
+      const nFull = normPlayerName(rawName);
+      if (!rawName || !nFull || nFull.startsWith("media") || nFull.startsWith("minimo") || nFull.startsWith("maximo")) continue;
+
+      let targetP = null;
+
+      if (aliasMap[nFull]) {
+        targetP = state.players.find(p => p.id === aliasMap[nFull]) || null;
+      }
+
+      if (!targetP) {
+        targetP = state.players.find(p => {
+          const pFull = normPlayerName(p.personal?.fullName);
+          const pShort = normPlayerName(p.name);
+          return (pFull && pFull === nFull) || (pShort && pShort === nFull);
+        });
+      }
+
+      if (!targetP) {
+        const firstToken = nFull.split(/\s+/)[0];
+        if (firstToken && aliasMap[firstToken]) {
+          targetP = state.players.find(p => p.id === aliasMap[firstToken]) || null;
+        }
+      }
+
+      if (!targetP) continue;
+
+      const dobStr = colDob >= 0 ? formatDobDisplay(r[colDob]) : "";
+      const hVal = colHeight >= 0 ? formatHeightMeters(r[colHeight]) : null;
+      const wVal = colWeight >= 0 ? formatWeightKg(r[colWeight]) : null;
+
+      targetP.personal = {
+        fullName: rawName,
+        dob: dobStr || targetP.personal?.dob || "",
+        height: hVal !== null ? hVal : (targetP.personal?.height ?? null),
+        weight: wVal !== null ? wVal : (targetP.personal?.weight ?? null)
+      };
+      updated++;
+    }
+  });
+
+  if (updated > 0) {
+    renderAll();
+  }
+}
+
+async function loadRepoWorkbook() {
+  const matchCandidates = [
+    "./dados.xlsx", "./dados.xls",
+    "./Champions da Carreirinha.xlsx",
+    "./champions.xlsx", "./champions.xls",
+    "./resultados.xlsx", "./resultados.xls"
+  ];
+  let loadedMatches = false;
+
+  for (const path of matchCandidates) {
+    try {
+      const resp = await fetch(appendCacheBust(path), { cache: "no-store" });
+      if (!resp.ok) continue;
+      const buf = await resp.arrayBuffer();
+      if (typeof XLSX !== "undefined") {
+        const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+        parseWorkbookToState(wb, true, path);
+        loadedMatches = true;
+        break;
+      }
+    } catch (e) {}
+  }
+
+  await loadPersonalSheetWorkbook("./Ficha Atletas Sintrense S17 B.xlsx");
+  return loadedMatches;
+}
+
+function getMp3AudioElement() {
       const audio = document.getElementById("mp3AudioPlayer");
       if (audio) {
         audio.volume = mp3Volume;
