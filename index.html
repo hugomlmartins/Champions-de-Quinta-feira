@@ -1856,7 +1856,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v17";
+    const APP_BUILD_ID = "v19";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -2209,18 +2209,36 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       } catch (e) {}
     }
 
-    async function loadPersonalSheetWorkbook(path) {
-  try {
-    const resp = await fetch(appendCacheBust(path), { cache: "no-store" });
-    if (!resp.ok) return false;
-    const buf = await resp.arrayBuffer();
-    if (typeof XLSX === "undefined") return false;
-    const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
-    parsePersonalWorkbookOnly(wb);
-    return true;
-  } catch (e) {
+    let personalSheetDebugInfo = "Não carregado";
+
+async function loadPersonalSheetWorkbook(paths) {
+  const candidates = Array.isArray(paths) ? paths : [paths];
+  if (typeof XLSX === "undefined") {
+    personalSheetDebugInfo = "Biblioteca XLSX indisponível";
     return false;
   }
+
+  for (const rawPath of candidates) {
+    const urlsToTry = [
+      appendCacheBust(encodeURI(rawPath)),
+      appendCacheBust(rawPath)
+    ];
+    for (const url of urlsToTry) {
+      try {
+        const resp = await fetch(url, { cache: "no-store" });
+        if (!resp.ok) continue;
+        const buf = await resp.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: "array", cellDates: true });
+        const count = parsePersonalWorkbookOnly(wb);
+        personalSheetDebugInfo = `Ficheiro "${rawPath}" lido (${count} atleta(s) atualizados)`;
+        return true;
+      } catch (e) {
+        personalSheetDebugInfo = `Erro ao ler "${rawPath}": ${e.message || e}`;
+      }
+    }
+  }
+  personalSheetDebugInfo = `Ficheiro Excel pessoal não encontrado na raiz (${candidates[0]})`;
+  return false;
 }
 
 function formatDobDisplay(rawDob) {
@@ -2231,20 +2249,21 @@ function formatDobDisplay(rawDob) {
     const yyyy = rawDob.getUTCFullYear();
     return `${dd}/${mm}/${yyyy}`;
   }
-  if (typeof rawDob === "number" && rawDob > 20000 && typeof XLSX !== "undefined" && XLSX.SSF) {
+  if (typeof rawDob === "number" && rawDob > 10000 && typeof XLSX !== "undefined" && XLSX.SSF) {
     const d = XLSX.SSF.parse_date_code(rawDob);
     if (d && d.y && d.m && d.d) {
       return `${String(d.d).padStart(2, "0")}/${String(d.m).padStart(2, "0")}/${d.y}`;
     }
   }
   const s = String(rawDob).trim();
-  const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   if (isoMatch) {
     return `${isoMatch[3].padStart(2, "0")}/${isoMatch[2].padStart(2, "0")}/${isoMatch[1]}`;
   }
-  const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
   if (dmyMatch) {
-    return `${dmyMatch[1].padStart(2, "0")}/${dmyMatch[2].padStart(2, "0")}/${dmyMatch[3]}`;
+    const yr = dmyMatch[3].length === 2 ? `20${dmyMatch[3]}` : dmyMatch[3];
+    return `${dmyMatch[1].padStart(2, "0")}/${dmyMatch[2].padStart(2, "0")}/${yr}`;
   }
   return s;
 }
@@ -2255,7 +2274,7 @@ function parsePersonalWorkbookOnly(wb) {
     if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
       return rawVal > 3 ? Number((rawVal / 100).toFixed(2)) : Number(rawVal.toFixed(2));
     }
-    const cleaned = String(rawVal).trim().replace(",", ".");
+    const cleaned = String(rawVal).trim().replace(/m$/i, "").replace(/cm$/i, "").trim().replace(",", ".");
     if (!cleaned) return null;
     const num = Number(cleaned);
     if (isNaN(num) || num <= 0) return cleaned;
@@ -2267,7 +2286,7 @@ function parsePersonalWorkbookOnly(wb) {
     if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
       return Number(rawVal.toFixed(1));
     }
-    const cleaned = String(rawVal).trim().replace(",", ".");
+    const cleaned = String(rawVal).trim().replace(/kg$/i, "").trim().replace(",", ".");
     if (!cleaned) return null;
     const num = Number(cleaned);
     if (isNaN(num) || num <= 0) return cleaned;
@@ -2329,18 +2348,18 @@ function parsePersonalWorkbookOnly(wb) {
 
   wb.SheetNames.forEach(sheetName => {
     const ws = wb.Sheets[sheetName];
-    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
     if (!Array.isArray(rows) || !rows.length) return;
 
     const headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => {
       const h = normPlayerName(c);
-      return h.includes("nome do atleta") || h === "nome" || h.includes("atleta");
+      return h.includes("nome") || h.includes("atleta") || h.includes("jogador");
     }));
     if (headerIdx === -1) return;
 
     const hdr = rows[headerIdx].map(c => normPlayerName(c));
-    const colName = hdr.findIndex(h => h.includes("nome do atleta") || h === "nome" || h.includes("atleta"));
-    const colDob = hdr.findIndex(h => h.includes("nasc") || h.includes("data"));
+    const colName = hdr.findIndex(h => h.includes("nome do atleta") || h.includes("nome completo") || h === "nome" || h.includes("atleta") || h.includes("jogador"));
+    const colDob = hdr.findIndex(h => h.includes("nasc") || h.includes("data") || h === "dn");
     const colHeight = hdr.findIndex(h => h.includes("altura") || h === "alt");
     const colWeight = hdr.findIndex(h => h.includes("peso"));
     if (colName === -1) return;
@@ -2348,9 +2367,9 @@ function parsePersonalWorkbookOnly(wb) {
     for (let i = headerIdx + 1; i < rows.length; i++) {
       const r = rows[i];
       if (!Array.isArray(r)) continue;
-      const rawName = String(r[colName] || "").trim();
+      const rawName = String(r[colName] ?? "").trim();
       const nFull = normPlayerName(rawName);
-      if (!rawName || !nFull || nFull.startsWith("media") || nFull.startsWith("minimo") || nFull.startsWith("maximo")) continue;
+      if (!rawName || !nFull || nFull.startsWith("media") || nFull.startsWith("minimo") || nFull.startsWith("maximo") || nFull.startsWith("total")) continue;
 
       let targetP = null;
 
@@ -2367,10 +2386,20 @@ function parsePersonalWorkbookOnly(wb) {
       }
 
       if (!targetP) {
-        const firstToken = nFull.split(/\s+/)[0];
-        if (firstToken && aliasMap[firstToken]) {
-          targetP = state.players.find(p => p.id === aliasMap[firstToken]) || null;
+        const tokens = nFull.split(/\s+/).filter(Boolean);
+        for (const tk of tokens) {
+          if (aliasMap[tk]) {
+            targetP = state.players.find(p => p.id === aliasMap[tk]) || null;
+            if (targetP) break;
+          }
         }
+      }
+
+      if (!targetP) {
+        targetP = state.players.find(p => {
+          const pn = normPlayerName(p.name);
+          return pn && (nFull.includes(pn) || pn.includes(nFull));
+        }) || null;
       }
 
       if (!targetP) continue;
@@ -2392,6 +2421,7 @@ function parsePersonalWorkbookOnly(wb) {
   if (updated > 0) {
     renderAll();
   }
+  return updated;
 }
 
 async function loadRepoWorkbook() {
@@ -2405,11 +2435,11 @@ async function loadRepoWorkbook() {
 
   for (const path of matchCandidates) {
     try {
-      const resp = await fetch(appendCacheBust(path), { cache: "no-store" });
+      const resp = await fetch(appendCacheBust(encodeURI(path)), { cache: "no-store" });
       if (!resp.ok) continue;
       const buf = await resp.arrayBuffer();
       if (typeof XLSX !== "undefined") {
-        const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+        const wb = XLSX.read(new Uint8Array(buf), { type: "array", cellDates: true });
         parseWorkbookToState(wb, true, path);
         loadedMatches = true;
         break;
@@ -2417,7 +2447,13 @@ async function loadRepoWorkbook() {
     } catch (e) {}
   }
 
-  await loadPersonalSheetWorkbook("./Ficha Atletas Sintrense S17 B.xlsx");
+  await loadPersonalSheetWorkbook([
+    "./Ficha Atletas Sintrense S17 B.xlsx",
+    "./Ficha Atletas Sintrense S17 B.xls",
+    "./Ficha_Atletas_Sintrense_S17_B.xlsx",
+    "./ficha_atletas.xlsx",
+    "./Ficha Atletas.xlsx"
+  ]);
   return loadedMatches;
 }
 
@@ -3036,6 +3072,7 @@ function getMp3AudioElement() {
           </div>
         </div>
 
+        <div class="card-sub" style="margin-top:10px; font-size:0.72rem; opacity:0.75;">Fonte Excel: ${escapeHtmlAttr(personalSheetDebugInfo)}</div>
         <div id="profileEditControls" style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
           <button type="button" class="small" id="btnEditPlayerPersonal" onclick="enablePlayerPersonalEdit('${player.id}')">✏️ Editar Dados Pessoais</button>
           <button type="button" class="primary small" id="btnSavePlayerPersonal" style="display:none;" onclick="savePlayerPersonalEdit('${player.id}')">Guardar Dados</button>
