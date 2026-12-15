@@ -1661,6 +1661,8 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
     </div>
   </div>
 
+  <input type="file" id="personalXlsxInput" accept=".xlsx,.xls" style="display:none" onchange="handlePersonalXlsxUpload(event)" />
+
   <!-- MODAL: FICHA DO JOGADOR -->
   <div class="modal-backdrop" id="playerProfileModal" onclick="if (event.target === this) closeModal('playerProfileModal')">
     <div class="modal" style="max-width: 580px;">
@@ -1856,7 +1858,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v21";
+    const APP_BUILD_ID = "v22";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -2209,250 +2211,390 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       } catch (e) {}
     }
 
-    let personalSheetDebugInfo = "Não carregado";
+    // ============================================================
+    //  FICHA PESSOAL DOS ATLETAS (Excel: folha "Ficha de Pesagem")
+    // ============================================================
+    let personalSheetDebugInfo = "A carregar…";
+    let personalSheetReportHtml = "";
+    let personalSheetLoaded = false;
+    let personalMatchedIds = new Set();
+    let personalLoadInflight = null;
+    let lastProfilePlayerId = null;
 
-async function loadPersonalSheetWorkbook(paths) {
-  const candidates = Array.isArray(paths) ? paths : [paths];
-  if (typeof XLSX === "undefined") {
-    personalSheetDebugInfo = "Biblioteca XLSX indisponível";
-    return false;
-  }
+    const PERSONAL_HEIGHT_DECIMALS = 2;   // 1.82
+    const PERSONAL_WEIGHT_DECIMALS = 2;   // 73.15  (põe 1 se preferires 73.2)
 
-  for (const rawPath of candidates) {
-    const urlsToTry = [
-      appendCacheBust(encodeURI(rawPath)),
-      appendCacheBust(rawPath)
+    // Nomes de ficheiro testados na raiz do repositório (GitHub Pages distingue maiúsculas/minúsculas!)
+    const PERSONAL_SHEET_CANDIDATES = [
+      "Ficha Atletas Sintrense S17 B.xlsx",
+      "Ficha_Atletas_Sintrense_S17_B.xlsx",
+      "Ficha-Atletas-Sintrense-S17-B.xlsx",
+      "FichaAtletasSintrenseS17B.xlsx",
+      "ficha atletas sintrense s17 b.xlsx",
+      "ficha_atletas_sintrense_s17_b.xlsx",
+      "Ficha Atletas Sintrense S17 B.xls",
+      "Ficha_Atletas_Sintrense_S17_B.xls",
+      "ficha_atletas.xlsx",
+      "Ficha Atletas.xlsx",
+      "ficha.xlsx"
     ];
-    for (const url of urlsToTry) {
-      try {
-        const resp = await fetch(url, { cache: "no-store" });
-        if (!resp.ok) continue;
-        const buf = await resp.arrayBuffer();
-        const wb = XLSX.read(new Uint8Array(buf), { type: "array", cellDates: true });
-        const resInfo = parsePersonalWorkbookOnly(wb);
-        personalSheetDebugInfo = `Ficheiro "${rawPath}" (${resInfo.sheetNames.join(", ")}) -> ${resInfo.count} atualizado(s) [${resInfo.names.slice(0, 6).join(", ") || "nenhum"}]`;
-        return true;
-      } catch (e) {
-        personalSheetDebugInfo = `Erro ao ler "${rawPath}": ${e.message || e}`;
+
+    // Nome completo (normalizado) -> id do atleta na app
+    const PERSONAL_FULLNAME_TO_ID = {
+      "andre braz": "p_braz", "miguel silva": "p_miguel", "duarte vieira": "p_duarte",
+      "santiago nunes": "p_santi", "eduardo saramago": "p_saramago", "martim teixeira": "p_teixeira",
+      "parracho": "p_parracho", "ruan silva": "p_ruan", "francisco passarinho": "p_passarinho",
+      "bernardo senica": "p_senica", "daniel trindade": "p_trindade", "pedro vale": "p_vale",
+      "antonio pascoal": "p_antonio", "diogo marques": "p_diogo", "jose paredes": "p_paredes",
+      "martim melo": "p_melo", "rodrigo silvestre": "p_silvestre", "rui dias": "p_rui",
+      "braulio neto": "p_braulio", "kerem sanver": "p_kerem", "diogo pires": "p_pires",
+      "samir cruz": "p_samir", "rodrigo duarte": "p_rodrigo", "ruben reis": "p_ruben",
+      "miguel rebocho": "p_rebocho"
+    };
+    // Células com só o nome curto/alcunha (correspondência exata)
+    const PERSONAL_SHORT_ALIASES = { "santiago": "p_santi", "andre": "p_braz", "bernardo": "p_senica" };
+    // Palavras extra que identificam um atleta quando aparecem no nome do Excel (matching por tokens)
+    const PERSONAL_EXTRA_KEYS = { "p_santi": ["santiago"], "p_braz": ["andre"], "p_senica": ["bernardo"] };
+
+    function personalNormKey(str) {
+      return String(str ?? "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    function personalFormatDob(raw) {
+      if (raw === null || raw === undefined || raw === "") return "";
+      const pad = n => String(n).padStart(2, "0");
+      if (raw instanceof Date && !isNaN(raw)) {
+        const utc = raw.getUTCHours() === 0 && raw.getUTCMinutes() === 0;
+        const d = utc ? raw.getUTCDate() : raw.getDate();
+        const m = (utc ? raw.getUTCMonth() : raw.getMonth()) + 1;
+        const y = utc ? raw.getUTCFullYear() : raw.getFullYear();
+        return `${pad(d)}/${pad(m)}/${y}`;
       }
-    }
-  }
-  personalSheetDebugInfo = `Ficheiro Excel pessoal não encontrado na raiz (${candidates[0]})`;
-  return false;
-}
-
-function formatDobDisplay(rawDob) {
-  if (rawDob === null || rawDob === undefined || rawDob === "") return "";
-  if (rawDob instanceof Date && !isNaN(rawDob)) {
-    const dd = String(rawDob.getUTCDate()).padStart(2, "0");
-    const mm = String(rawDob.getUTCMonth() + 1).padStart(2, "0");
-    const yyyy = rawDob.getUTCFullYear();
-    return `${dd}/${mm}/${yyyy}`;
-  }
-  if (typeof rawDob === "number" && rawDob > 10000 && typeof XLSX !== "undefined" && XLSX.SSF) {
-    const d = XLSX.SSF.parse_date_code(rawDob);
-    if (d && d.y && d.m && d.d) {
-      return `${String(d.d).padStart(2, "0")}/${String(d.m).padStart(2, "0")}/${d.y}`;
-    }
-  }
-  const s = String(rawDob).trim();
-  const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-  if (isoMatch) {
-    return `${isoMatch[3].padStart(2, "0")}/${isoMatch[2].padStart(2, "0")}/${isoMatch[1]}`;
-  }
-  const dmyMatch = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})/);
-  if (dmyMatch) {
-    const yr = dmyMatch[3].length === 2 ? `20${dmyMatch[3]}` : dmyMatch[3];
-    return `${dmyMatch[1].padStart(2, "0")}/${dmyMatch[2].padStart(2, "0")}/${yr}`;
-  }
-  return s;
-}
-
-function parsePersonalWorkbookOnly(wb) {
-  const matchedNames = [];
-  const sheetNames = wb.SheetNames || [];
-
-  const formatHeightMeters = (rawVal) => {
-    if (rawVal === "" || rawVal === null || rawVal === undefined) return null;
-    if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
-      return rawVal > 3 ? Number((rawVal / 100).toFixed(2)) : Number(rawVal.toFixed(2));
-    }
-    const cleaned = String(rawVal).trim().replace(/m$/i, "").replace(/cm$/i, "").trim().replace(",", ".");
-    if (!cleaned) return null;
-    const num = Number(cleaned);
-    if (isNaN(num) || num <= 0) return cleaned;
-    return num > 3 ? Number((num / 100).toFixed(2)) : Number(num.toFixed(2));
-  };
-
-  const formatWeightKg = (rawVal) => {
-    if (rawVal === "" || rawVal === null || rawVal === undefined) return null;
-    if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
-      return Number(rawVal.toFixed(1));
-    }
-    const cleaned = String(rawVal).trim().replace(/kg$/i, "").trim().replace(",", ".");
-    if (!cleaned) return null;
-    const num = Number(cleaned);
-    if (isNaN(num) || num <= 0) return cleaned;
-    return Number(num.toFixed(1));
-  };
-
-  const aliasMap = {
-    "duarte": "p_duarte",
-    "duarte vieira": "p_duarte",
-    "miguel": "p_miguel",
-    "miguel silva": "p_miguel",
-    "andre": "p_braz",
-    "andre braz": "p_braz",
-    "braz": "p_braz",
-    "santi": "p_santi",
-    "santiago": "p_santi",
-    "santiago nunes": "p_santi",
-    "senica": "p_senica",
-    "bernardo senica": "p_senica",
-    "ruben": "p_ruben",
-    "ruben reis": "p_ruben",
-    "rui": "p_rui",
-    "rui dias": "p_rui",
-    "rodrigo": "p_rodrigo",
-    "rodrigo duarte": "p_rodrigo",
-    "diogo": "p_diogo",
-    "diogo marques": "p_diogo",
-    "diogo pires": "p_pires",
-    "antonio": "p_antonio",
-    "antonio pascoal": "p_antonio",
-    "teixeira": "p_teixeira",
-    "martim teixeira": "p_teixeira",
-    "braulio": "p_braulio",
-    "braulio neto": "p_braulio",
-    "rebocho": "p_rebocho",
-    "miguel rebocho": "p_rebocho",
-    "melo": "p_melo",
-    "martim melo": "p_melo",
-    "paredes": "p_paredes",
-    "jose paredes": "p_paredes",
-    "silvestre": "p_silvestre",
-    "rodrigo silvestre": "p_silvestre",
-    "vale": "p_vale",
-    "pedro vale": "p_vale",
-    "passarinho": "p_passarinho",
-    "francisco passarinho": "p_passarinho",
-    "saramago": "p_saramago",
-    "eduardo saramago": "p_saramago",
-    "parracho": "p_parracho",
-    "ruan": "p_ruan",
-    "ruan silva": "p_ruan",
-    "pires": "p_pires",
-    "samir": "p_samir",
-    "samir cruz": "p_samir",
-    "kerem": "p_kerem",
-    "kerem sanver": "p_kerem",
-    "trindade": "p_trindade",
-    "daniel trindade": "p_trindade"
-  };
-
-  let updated = 0;
-
-  sheetNames.forEach(sheetName => {
-    const ws = wb.Sheets[sheetName];
-    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
-    if (!Array.isArray(rows) || !rows.length) return;
-
-    let headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => {
-      const h = normPlayerName(c);
-      return h.includes("nome do atleta") || h.includes("nome completo") || h.includes("atleta") || h.includes("jogador");
-    }));
-
-    if (headerIdx === -1) {
-      headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => {
-        const h = normPlayerName(c);
-        return h === "nome" || h.includes("nasc") || h.includes("altura") || h.includes("peso");
-      }));
+      if (typeof raw === "number" && isFinite(raw) && raw > 10000) {
+        let y, m, d;
+        if (typeof XLSX !== "undefined" && XLSX.SSF && XLSX.SSF.parse_date_code) {
+          const p = XLSX.SSF.parse_date_code(raw);
+          if (p && p.y) { y = p.y; m = p.m; d = p.d; }
+        }
+        if (!y) {
+          const dt = new Date(Math.round((raw - 25569) * 86400000));
+          y = dt.getUTCFullYear(); m = dt.getUTCMonth() + 1; d = dt.getUTCDate();
+        }
+        return `${pad(d)}/${pad(m)}/${y}`;
+      }
+      const s = String(raw).trim();
+      let mt = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+      if (mt) return `${pad(mt[3])}/${pad(mt[2])}/${mt[1]}`;
+      mt = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
+      if (mt) return `${pad(mt[1])}/${pad(mt[2])}/${mt[3].length === 2 ? "20" + mt[3] : mt[3]}`;
+      return s;
     }
 
-    if (headerIdx === -1) return;
-
-    const hdr = rows[headerIdx].map(c => normPlayerName(c));
-    let colName = hdr.findIndex(h => h.includes("nome do atleta") || h.includes("nome completo") || h.includes("atleta") || h.includes("jogador"));
-    if (colName === -1) {
-      colName = hdr.findIndex(h => h === "nome" || h.includes("nome"));
+    function personalParseNumber(raw) {
+      if (raw === null || raw === undefined || raw === "") return null;
+      if (typeof raw === "number") return isFinite(raw) && raw > 0 ? raw : null;
+      const cleaned = String(raw).replace(/[^0-9.,]/g, "").replace(",", ".");
+      const n = parseFloat(cleaned);
+      return isFinite(n) && n > 0 ? n : null;
     }
-    const colDob = hdr.findIndex(h => h.includes("nasc") || h.includes("data") || h === "dn");
-    const colHeight = hdr.findIndex(h => h.includes("altura") || h === "alt");
-    const colWeight = hdr.findIndex(h => h.includes("peso"));
 
-    if (colName === -1) return;
+    function personalFormatHeight(raw) {
+      let n = personalParseNumber(raw);
+      if (n === null) return null;
+      if (n > 3) n = n / 100;                       // 182 -> 1.82
+      return n.toFixed(PERSONAL_HEIGHT_DECIMALS);   // "1.82", "1.80"
+    }
 
-    for (let i = headerIdx + 1; i < rows.length; i++) {
-      const r = rows[i];
-      if (!Array.isArray(r)) continue;
-      const rawName = String(r[colName] ?? "").trim();
-      const nFull = normPlayerName(rawName);
-      if (!rawName || !nFull || nFull.startsWith("media") || nFull.startsWith("minimo") || nFull.startsWith("maximo") || nFull.startsWith("total") || nFull.startsWith("resumo")) continue;
+    function personalFormatWeight(raw) {
+      const n = personalParseNumber(raw);
+      if (n === null) return null;
+      return String(Number(n.toFixed(PERSONAL_WEIGHT_DECIMALS)));   // "73.15", "61", "70.1"
+    }
 
-      let targetP = null;
+    // Procura a linha de cabeçalho real (igualdade exata, nunca "contém"), por isso o título
+    // "Registo de Antropometria e Dados dos Atletas…" já não é confundido com o cabeçalho.
+    function personalFindHeader(rows) {
+      const limit = Math.min(rows.length, 40);
+      let best = null;
+      for (let i = 0; i < limit; i++) {
+        const r = rows[i];
+        if (!Array.isArray(r)) continue;
+        const hdr = r.map(personalNormKey);
+        const colName = hdr.findIndex(h => ["nome do atleta", "nome atleta", "nome completo", "nome", "atleta", "jogador"].includes(h));
+        if (colName === -1) continue;
+        const colDob = hdr.findIndex(h => h.includes("nasc") || h === "dn");
+        const colHeight = hdr.findIndex(h => h === "altura" || h.startsWith("altura ") || h === "alt");
+        const colWeight = hdr.findIndex(h => h === "peso" || h.startsWith("peso "));
+        const score = (colDob >= 0 ? 1 : 0) + (colHeight >= 0 ? 1 : 0) + (colWeight >= 0 ? 1 : 0);
+        if (score === 0) continue;
+        if (!best || score > best.score) best = { idx: i, colName, colDob, colHeight, colWeight, score };
+      }
+      return best;
+    }
 
-      if (aliasMap[nFull]) {
-        targetP = state.players.find(p => p.id === aliasMap[nFull]) || null;
+    function personalColLetter(idx) {
+      if (idx < 0) return "—";
+      return (typeof XLSX !== "undefined" && XLSX.utils && XLSX.utils.encode_col) ? XLSX.utils.encode_col(idx) : String(idx + 1);
+    }
+
+    function personalRosterKeys(p) {
+      const keys = new Set();
+      const k = personalNormKey(p.name);
+      if (k) keys.add(k);
+      (PERSONAL_EXTRA_KEYS[p.id] || []).forEach(x => keys.add(x));
+      return [...keys];
+    }
+
+    function setPersonalReport(info) {
+      const esc = escapeHtmlAttr;
+      const attempts = Array.isArray(info.attempts) ? info.attempts : [];
+      const attemptsHtml = attempts.length
+        ? `<details style="margin-top:6px;"><summary style="cursor:pointer;">Caminhos testados (${attempts.length})</summary><div style="margin-top:4px; line-height:1.5;">${attempts.map(a => `${esc(a.status === "OK" ? "✅" : "❌")} <code>${esc(a.url || a.name)}</code> → ${esc(a.status)}`).join("<br>")}</div></details>`
+        : "";
+      if (!info.ok) {
+        personalSheetDebugInfo = info.message || "Não foi possível carregar o Excel";
+        personalSheetReportHtml = attemptsHtml;
+        return;
+      }
+      const unmatched = info.unmatched || [];
+      personalSheetDebugInfo =
+        `${info.source} · folha "${info.sheet}" · cabeçalho na linha ${info.headerRow} ` +
+        `(nome ${info.cols.name}, nasc. ${info.cols.dob}, altura ${info.cols.height}, peso ${info.cols.weight}) · ` +
+        `${info.matchedCount}/${info.total} atletas associados`;
+      personalSheetReportHtml =
+        (unmatched.length
+          ? `<div style="margin-top:6px;">⚠️ Sem correspondência na app: ${unmatched.map(u => esc(u.name + (u.note ? ` (${u.note})` : ""))).join("; ")}</div>`
+          : "") + attemptsHtml;
+    }
+
+    function parsePersonalWorkbookOnly(wb, opts = {}) {
+      const sheetNames = (wb && wb.SheetNames) || [];
+      const result = { count: 0, names: [], sheetNames, unmatched: [] };
+
+      // 1) Escolher a folha (preferir "Ficha de Pesagem") e o cabeçalho
+      const ordered = [...sheetNames].sort((a, b) => {
+        const sa = /pesagem|ficha/.test(personalNormKey(a)) ? 0 : 1;
+        const sb = /pesagem|ficha/.test(personalNormKey(b)) ? 0 : 1;
+        return sa - sb;
+      });
+
+      let picked = null;
+      for (const sn of ordered) {
+        const ws = wb.Sheets[sn];
+        if (!ws) continue;
+        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" });
+        const h = personalFindHeader(rows);
+        if (h) { picked = { sn, ws, rows, h }; break; }
+      }
+      if (!picked) {
+        if (opts.report !== false) {
+          setPersonalReport({
+            ok: false,
+            message: `${opts.source || "Ficheiro"} lido, mas não encontrei cabeçalho com "Nome do Atleta" + "Data Nasc."/"Altura"/"Peso" (folhas: ${sheetNames.join(", ") || "nenhuma"})`,
+            attempts: opts.attempts
+          });
+        }
+        return result;
       }
 
-      if (!targetP) {
-        targetP = state.players.find(p => {
-          const pFull = normPlayerName(p.personal?.fullName);
-          const pShort = normPlayerName(p.name);
-          return (pFull && pFull === nFull) || (pShort && pShort === nFull);
+      const { sn, ws, rows, h } = picked;
+      const firstRow = (ws["!ref"] && XLSX.utils.decode_range) ? XLSX.utils.decode_range(ws["!ref"]).s.r : 0;
+
+      // 2) Ler as linhas de atletas (ignora linhas vazias e o bloco "RESUMO E ESTATÍSTICAS")
+      const entries = [];
+      for (let i = h.idx + 1; i < rows.length; i++) {
+        const r = rows[i];
+        if (!Array.isArray(r)) continue;
+        if (r.slice(0, 3).some(c => personalNormKey(c).startsWith("resumo"))) break;
+        const rawName = String(r[h.colName] ?? "").replace(/\s+/g, " ").trim();
+        const nFull = personalNormKey(rawName);
+        if (!nFull) continue;
+        if (/^(media|minimo|maximo|total|resumo)\b/.test(nFull)) continue;
+        entries.push({
+          rowNum: firstRow + i + 1,
+          rawName,
+          nFull,
+          dob: h.colDob >= 0 ? personalFormatDob(r[h.colDob]) : "",
+          height: h.colHeight >= 0 ? personalFormatHeight(r[h.colHeight]) : null,
+          weight: h.colWeight >= 0 ? personalFormatWeight(r[h.colWeight]) : null
         });
       }
 
-      if (!targetP) {
-        const tokens = nFull.split(/\s+/).filter(Boolean);
-        for (const tk of tokens) {
-          if (aliasMap[tk]) {
-            targetP = state.players.find(p => p.id === aliasMap[tk]) || null;
-            if (targetP) break;
-          }
+      // 3) Associar ao plantel
+      const byId = new Map(state.players.map(p => [p.id, p]));
+      const taken = new Map();
+      const results = entries.map(e => ({ e, p: null, note: "" }));
+
+      // 3a) correspondências fortes (nome completo conhecido, igualdade exata, alcunha exata)
+      results.forEach(res => {
+        const e = res.e;
+        let p = byId.get(PERSONAL_FULLNAME_TO_ID[e.nFull]) || null;
+        if (!p) p = state.players.find(x => personalNormKey(x.name) === e.nFull || personalNormKey(x.personal?.fullName) === e.nFull) || null;
+        if (!p && PERSONAL_SHORT_ALIASES[e.nFull]) p = byId.get(PERSONAL_SHORT_ALIASES[e.nFull]) || null;
+        if (p && !taken.has(p.id)) { res.p = p; taken.set(p.id, res); }
+        else if (p) res.note = "linha duplicada";
+      });
+
+      // 3b) correspondências por primeiro nome/alcunha — só se for inequívoco e o atleta ainda estiver livre
+      results.filter(r => !r.p && !r.note).forEach(res => {
+        const tokens = res.e.nFull.split(" ");
+        const cands = state.players.filter(p => !taken.has(p.id) && personalRosterKeysMatch(p, tokens));
+        if (cands.length === 1) { res.p = cands[0]; taken.set(cands[0].id, res); }
+        else if (cands.length > 1) res.note = "ambíguo: " + cands.map(c => c.name).join(" / ");
+      });
+
+      // 4) Aplicar
+      personalMatchedIds = new Set();
+      results.forEach(res => {
+        const { e, p } = res;
+        if (!p) { result.unmatched.push({ name: e.rawName, note: res.note }); return; }
+        const prev = p.personal || {};
+        p.personal = {
+          fullName: e.rawName,
+          dob: e.dob || prev.dob || "",
+          height: e.height !== null ? e.height : (prev.height ?? null),
+          weight: e.weight !== null ? e.weight : (prev.weight ?? null)
+        };
+        personalMatchedIds.add(p.id);
+        result.count++;
+        result.names.push(`${e.rawName} → ${p.name} (${e.dob || "sem DN"}, ${e.height ?? "—"} m, ${e.weight ?? "—"} kg)`);
+      });
+
+      result.details = results;
+      if (opts.report !== false || result.count > 0) {
+        setPersonalReport({
+          ok: true,
+          source: opts.source || "Excel",
+          sheet: sn,
+          headerRow: firstRow + h.idx + 1,
+          cols: { name: personalColLetter(h.colName), dob: personalColLetter(h.colDob), height: personalColLetter(h.colHeight), weight: personalColLetter(h.colWeight) },
+          matchedCount: result.count,
+          total: entries.length,
+          unmatched: result.unmatched,
+          attempts: opts.attempts
+        });
+      }
+      personalSheetLoaded = result.count > 0;
+      if (result.count > 0) {
+        try { console.info("[Ficha Excel]", result.names, "Sem correspondência:", result.unmatched); } catch (e) {}
+        if (opts.render !== false) renderAll();
+      }
+      return result;
+    }
+
+    function personalRosterKeysMatch(p, tokens) {
+      return personalRosterKeys(p).some(k => k && tokens.includes(k));
+    }
+
+    async function fetchPersonalWorkbookFromCandidates(names, attempts) {
+      for (const name of names) {
+        const rel = "./" + encodeURIComponent(name);
+        let abs = rel;
+        try { abs = new URL(rel, document.baseURI).href; } catch (e) {}
+        try {
+          const resp = await fetch(appendCacheBust(rel), { cache: "no-store" });
+          if (!resp.ok) { attempts.push({ name, url: abs, status: `HTTP ${resp.status}` }); continue; }
+          const u8 = new Uint8Array(await resp.arrayBuffer());
+          const isZip = u8[0] === 0x50 && u8[1] === 0x4B;
+          const isOle = u8[0] === 0xD0 && u8[1] === 0xCF;
+          if (!isZip && !isOle) { attempts.push({ name, url: abs, status: "200 mas não é um Excel (página HTML/404 personalizado?)" }); continue; }
+          attempts.push({ name, url: abs, status: "OK" });
+          return { wb: XLSX.read(u8, { type: "array", cellDates: false }), name };
+        } catch (e) {
+          attempts.push({ name, url: abs, status: `erro: ${e.message || e}${location.protocol === "file:" ? " (abriste o index.html por file://; usa GitHub Pages/servidor ou o botão de importação manual)" : ""}` });
         }
       }
-
-      if (!targetP) {
-        targetP = state.players.find(p => {
-          const pn = normPlayerName(p.name);
-          return pn && (nFull.includes(pn) || pn.includes(nFull));
-        }) || null;
-      }
-
-      if (!targetP) {
-        targetP = {
-          id: "p_sheet_" + nFull.replace(/\s+/g, "_"),
-          name: rawName.split(/\s+/)[0] || rawName,
-          team: null,
-          isGk: false,
-          isCoach: false,
-          photo: "",
-          personal: {}
-        };
-        state.players.push(targetP);
-      }
-
-      const dobStr = colDob >= 0 ? formatDobDisplay(r[colDob]) : "";
-      const hVal = colHeight >= 0 ? formatHeightMeters(r[colHeight]) : null;
-      const wVal = colWeight >= 0 ? formatWeightKg(r[colWeight]) : null;
-
-      targetP.personal = {
-        fullName: rawName,
-        dob: dobStr || targetP.personal?.dob || "",
-        height: hVal !== null ? hVal : (targetP.personal?.height ?? null),
-        weight: wVal !== null ? wVal : (targetP.personal?.weight ?? null)
-      };
-      updated++;
-      matchedNames.push(`${rawName} (${dobStr || "sem DN"}, ${hVal ?? "—"}m, ${wVal ?? "—"}kg)`);
+      return null;
     }
-  });
 
-  if (updated > 0) {
-    renderAll();
-  }
-  return { count: updated, names: matchedNames, sheetNames };
-}
+    // Último recurso: lista a raiz do repositório via API do GitHub (só em *.github.io) à procura de um .xlsx parecido
+    async function discoverPersonalWorkbookNames(attempts) {
+      try {
+        if (!/\.github\.io$/i.test(location.hostname)) return [];
+        const owner = location.hostname.split(".")[0];
+        const seg = location.pathname.split("/").filter(Boolean)[0];
+        const repo = (seg && !/\.[a-z0-9]+$/i.test(seg)) ? seg : `${owner}.github.io`;
+        const url = `https://api.github.com/repos/${owner}/${repo}/contents/`;
+        const resp = await fetch(url);
+        if (!resp.ok) { attempts.push({ name: "listagem GitHub API", url, status: `HTTP ${resp.status}` }); return []; }
+        const items = await resp.json();
+        return (Array.isArray(items) ? items : [])
+          .filter(it => it.type === "file" && /\.xlsx?$/i.test(it.name) && /ficha|atleta|pesagem|sintrense/i.test(it.name))
+          .map(it => it.name);
+      } catch (e) { return []; }
+    }
+
+    function loadPersonalSheetFromRepo() {
+      if (personalLoadInflight) return personalLoadInflight;
+      const p = (async () => {
+        const attempts = [];
+        try {
+          if (typeof XLSX === "undefined") {
+            setPersonalReport({ ok: false, message: "Biblioteca XLSX indisponível (o script cdn.sheetjs.com não carregou)" });
+            return false;
+          }
+          let found = await fetchPersonalWorkbookFromCandidates(PERSONAL_SHEET_CANDIDATES, attempts);
+          if (!found) {
+            const extra = (await discoverPersonalWorkbookNames(attempts)).filter(n => !PERSONAL_SHEET_CANDIDATES.includes(n));
+            if (extra.length) found = await fetchPersonalWorkbookFromCandidates(extra, attempts);
+          }
+          if (!found) {
+            personalSheetLoaded = false;
+            setPersonalReport({
+              ok: false,
+              message: "Ficheiro Excel das fichas NÃO encontrado na raiz do site. Coloca-o ao lado do index.html (ver caminhos testados) ou usa 'Testar com ficheiro .xlsx local'.",
+              attempts
+            });
+            return false;
+          }
+          const res = parsePersonalWorkbookOnly(found.wb, { source: `./${found.name}`, attempts });
+          return res.count > 0;
+        } catch (e) {
+          setPersonalReport({ ok: false, message: `Erro ao processar o Excel: ${e.message || e}`, attempts });
+          return false;
+        }
+      })();
+      personalLoadInflight = p;
+      p.then(() => { if (personalLoadInflight === p) personalLoadInflight = null; refreshOpenPlayerProfile(); });
+      return p;
+    }
+
+    function refreshOpenPlayerProfile() {
+      try {
+        const m = document.getElementById("playerProfileModal");
+        if (m && m.classList.contains("open") && lastProfilePlayerId) openPlayerProfileModal(lastProfilePlayerId);
+      } catch (e) {}
+    }
+
+    async function reloadPersonalSheet() {
+      personalSheetDebugInfo = "A carregar…";
+      personalSheetReportHtml = "";
+      refreshOpenPlayerProfile();
+      await loadPersonalSheetFromRepo();
+    }
+
+    async function handlePersonalXlsxUpload(ev) {
+      const input = ev.target;
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        if (typeof XLSX === "undefined") throw new Error("Biblioteca XLSX indisponível");
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(new Uint8Array(buf), { type: "array", cellDates: false });
+        const res = parsePersonalWorkbookOnly(wb, { source: `importação manual "${file.name}"` });
+        showToast(res.count > 0 ? `Fichas atualizadas: ${res.count} atleta(s).` : "Nenhum atleta reconhecido nesse ficheiro (ver diagnóstico na ficha).");
+      } catch (e) {
+        setPersonalReport({ ok: false, message: `Erro ao ler "${file.name}": ${e.message || e}` });
+        showToast("Erro ao ler o ficheiro Excel.");
+      } finally {
+        input.value = "";
+        refreshOpenPlayerProfile();
+      }
+    }
 
 async function loadRepoWorkbook() {
   const matchCandidates = [
@@ -2477,13 +2619,7 @@ async function loadRepoWorkbook() {
     } catch (e) {}
   }
 
-  await loadPersonalSheetWorkbook([
-    "./Ficha Atletas Sintrense S17 B.xlsx",
-    "./Ficha Atletas Sintrense S17 B.xls",
-    "./Ficha_Atletas_Sintrense_S17_B.xlsx",
-    "./ficha_atletas.xlsx",
-    "./Ficha Atletas.xlsx"
-  ]);
+  if (!personalSheetLoaded) await loadPersonalSheetFromRepo();
   return loadedMatches;
 }
 
@@ -3015,6 +3151,7 @@ function getMp3AudioElement() {
     function openPlayerProfileModal(playerId) {
       const player = state.players.find(p => p.id === playerId);
       if (!player) return;
+      lastProfilePlayerId = playerId;
       const { list, totalCompletedTrainings } = computePlayerStats();
       const st = list.find(x => x.player.id === playerId) || {
         trainingsAttended: 0,
@@ -3102,7 +3239,15 @@ function getMp3AudioElement() {
           </div>
         </div>
 
-        <div class="card-sub" style="margin-top:10px; font-size:0.72rem; opacity:0.75;">Fonte Excel: ${escapeHtmlAttr(personalSheetDebugInfo)}</div>
+        <div class="card-sub" style="margin-top:10px; font-size:0.72rem; opacity:0.85;">
+          Fonte Excel: ${escapeHtmlAttr(personalSheetDebugInfo)}
+          ${(personalSheetLoaded && !personalMatchedIds.has(player.id)) ? `<div style="margin-top:6px;">⚠️ Este atleta não foi encontrado na folha do Excel.</div>` : ""}
+          ${personalSheetReportHtml}
+          <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="small" onclick="document.getElementById('personalXlsxInput').click()">📂 Testar com ficheiro .xlsx local</button>
+            <button type="button" class="small" onclick="reloadPersonalSheet()">🔄 Recarregar do repositório</button>
+          </div>
+        </div>
         <div id="profileEditControls" style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
           <button type="button" class="small" id="btnEditPlayerPersonal" onclick="enablePlayerPersonalEdit('${player.id}')">✏️ Editar Dados Pessoais</button>
           <button type="button" class="primary small" id="btnSavePlayerPersonal" style="display:none;" onclick="savePlayerPersonalEdit('${player.id}')">Guardar Dados</button>
@@ -4252,130 +4397,10 @@ function getMp3AudioElement() {
 
       // Also parse personal athlete sheet (e.g., Ficha de Pesagem) if present in workbook
       let personalUpdated = 0;
-      const formatHeightMeters = (rawVal) => {
-        if (rawVal === "" || rawVal === null || rawVal === undefined) return null;
-        if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
-          return rawVal > 3 ? Number((rawVal / 100).toFixed(2)) : Number(rawVal.toFixed(2));
-        }
-        const cleaned = String(rawVal).trim().replace(",", ".");
-        if (!cleaned) return null;
-        const num = Number(cleaned);
-        if (isNaN(num) || num <= 0) return cleaned;
-        return num > 3 ? Number((num / 100).toFixed(2)) : Number(num.toFixed(2));
-      };
-
-      const formatWeightKg = (rawVal) => {
-        if (rawVal === "" || rawVal === null || rawVal === undefined) return null;
-        if (typeof rawVal === "number" && !isNaN(rawVal) && rawVal > 0) {
-          return Number(rawVal.toFixed(1));
-        }
-        const cleaned = String(rawVal).trim().replace(",", ".");
-        if (!cleaned) return null;
-        const num = Number(cleaned);
-        if (isNaN(num) || num <= 0) return cleaned;
-        return Number(num.toFixed(1));
-      };
-
-      wb.SheetNames.forEach(sheetName => {
-        const ws = wb.Sheets[sheetName];
-        const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
-        if (!Array.isArray(rows) || !rows.length) return;
-
-        const headerIdx = rows.findIndex(r => Array.isArray(r) && r.some(c => {
-          const h = normPlayerName(c);
-          return h.includes("nome do atleta") || h === "nome" || h.includes("atleta");
-        }));
-        if (headerIdx === -1) return;
-
-        const hdr = rows[headerIdx].map(c => normPlayerName(c));
-        const colName = hdr.findIndex(h => h.includes("nome do atleta") || h === "nome" || h === "atleta");
-        const colDob = hdr.findIndex(h => h.includes("nasc") || h.includes("data"));
-        const colHeight = hdr.findIndex(h => h.includes("altura") || h === "alt");
-        const colWeight = hdr.findIndex(h => h.includes("peso"));
-        if (colName === -1) return;
-
-        const firstNameAliasMap = {
-          "miguel": "p_miguel",
-          "andre": "p_braz",
-          "braz": "p_braz",
-          "santi": "p_santi",
-          "santiago": "p_santi"
-        };
-
-        for (let i = headerIdx + 1; i < rows.length; i++) {
-          const r = rows[i];
-          if (!Array.isArray(r)) continue;
-          const rawName = String(r[colName] || "").trim();
-          const nFull = normPlayerName(rawName);
-          if (!rawName || !nFull || nFull.startsWith("media") || nFull.startsWith("minimo") || nFull.startsWith("maximo")) continue;
-
-          const tokens = nFull.split(/\s+/).filter(Boolean);
-          let targetP = null;
-
-          if (nFull === "miguel silva") {
-            targetP = state.players.find(p => p.id === "p_miguel") || null;
-          } else if (nFull === "miguel miranda") {
-            targetP = state.players.find(p => normPlayerName(p.personal?.fullName) === "miguel miranda") || null;
-          }
-
-          if (!targetP) {
-            targetP = state.players.find(p => {
-              const pFull = normPlayerName(p.personal?.fullName);
-              const pShort = normPlayerName(p.name);
-              return (pFull && pFull === nFull) || (pShort && pShort === nFull);
-            });
-          }
-
-          if (!targetP) {
-            for (const tk of tokens) {
-              if (firstNameAliasMap[tk]) {
-                targetP = state.players.find(p => p.id === firstNameAliasMap[tk]) || null;
-                if (targetP) break;
-              }
-            }
-          }
-
-          if (!targetP) {
-            targetP = state.players.find(p => {
-              const pn = normPlayerName(p.name);
-              if (!pn) return false;
-              return tokens.includes(pn) || nFull.startsWith(pn + " ") || nFull.endsWith(" " + pn);
-            });
-          }
-
-          let dobStr = "";
-          const dobRaw = colDob >= 0 ? r[colDob] : "";
-          if (dobRaw instanceof Date && !isNaN(dobRaw)) {
-            const dd = String(dobRaw.getUTCDate()).padStart(2, "0");
-            const mm = String(dobRaw.getUTCMonth() + 1).padStart(2, "0");
-            const yyyy = dobRaw.getUTCFullYear();
-            dobStr = `${dd}-${mm}-${yyyy}`;
-          } else if (typeof dobRaw === "number" && dobRaw > 20000) {
-            const dt = new Date(Math.round((dobRaw - 25569) * 86400 * 1000));
-            if (!isNaN(dt)) {
-              const dd = String(dt.getUTCDate()).padStart(2, "0");
-              const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
-              const yyyy = dt.getUTCFullYear();
-              dobStr = `${dd}-${mm}-${yyyy}`;
-            }
-          } else if (dobRaw !== null && dobRaw !== undefined && String(dobRaw).trim() !== "") {
-            dobStr = String(dobRaw).trim();
-          }
-
-          const hVal = colHeight >= 0 ? formatHeightMeters(r[colHeight]) : null;
-          const wVal = colWeight >= 0 ? formatWeightKg(r[colWeight]) : null;
-
-          if (targetP) {
-            targetP.personal = {
-              fullName: rawName,
-              dob: dobStr || targetP.personal?.dob || "",
-              height: hVal !== null ? hVal : (targetP.personal?.height ?? null),
-              weight: wVal !== null ? wVal : (targetP.personal?.weight ?? null)
-            };
-            personalUpdated++;
-          }
-        }
-      });
+      try {
+        const pr = parsePersonalWorkbookOnly(wb, { source: sourceLabel ? sourceLabel : "workbook", report: false, render: false });
+        personalUpdated = pr.count;
+      } catch (err) {}
 
       // Also sync attendance ("Plantéis & Presenças") per training date column
       let attendanceSynced = 0;
@@ -4789,6 +4814,7 @@ function getMp3AudioElement() {
       if (redirected) return;
       installGlobalMp3AutoplayUnlock();
       renderAll();
+      loadPersonalSheetFromRepo();
       setupAutoSyncTimer();
       await loadRepoMediaManifest();
       await loadRepoMp3Playlist();
