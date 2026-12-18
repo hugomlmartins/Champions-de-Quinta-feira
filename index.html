@@ -1858,7 +1858,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v24";
+    const APP_BUILD_ID = "v25";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -4326,11 +4326,72 @@ function getMp3AudioElement() {
       return parseInt(cleaned, 10);
     }
 
-    function applyScoresToTrainingTarget(target, gameScores) {
+    // Lê os resultados de uma folha de treino. Suporta:
+    //  (novo)  Jogo | Equipa 1 | Golos | Golos | Equipa 2   (cabeçalho com "Jogo" e duas colunas "Golos")
+    //  (antigo) Jogo | golos 1 | golos 2                    (posicional, sem cabeçalho)
+    function extractGameScoresFromRows(rows) {
+      const gameScores = {};
+      const teams = {};
+
+      let hdrIdx = -1, colGame = -1, colG1 = -1, colG2 = -1, colT1 = -1, colT2 = -1;
+      for (let i = 0; i < Math.min(rows.length, 40); i++) {
+        const r = rows[i];
+        if (!Array.isArray(r)) continue;
+        const h = r.map(personalNormKey);
+        const gi = h.indexOf("jogo");
+        const golCols = [];
+        h.forEach((x, idx) => { if (x === "golos" || x === "golo") golCols.push(idx); });
+        if (gi !== -1 && golCols.length >= 2) {
+          hdrIdx = i; colGame = gi; colG1 = golCols[0]; colG2 = golCols[1];
+          colT1 = h.findIndex(x => x === "equipa 1" || x === "equipa1");
+          colT2 = h.findIndex(x => x === "equipa 2" || x === "equipa2");
+          break;
+        }
+      }
+
+      if (hdrIdx !== -1) {
+        for (let i = hdrIdx + 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!Array.isArray(r)) continue;
+          const jNum = extractGameNumber(r[colGame]);
+          if (!jNum) continue;
+          const g1 = parseScoreCell(r[colG1]);
+          const g2 = parseScoreCell(r[colG2]);
+          if (g1 === null || g2 === null) continue;
+          gameScores[jNum] = { g1, g2 };
+          if (colT1 >= 0 && colT2 >= 0) {
+            teams[jNum] = { t1: mapTeamName(String(r[colT1] || "").trim()), t2: mapTeamName(String(r[colT2] || "").trim()) };
+          }
+        }
+        return { gameScores, teams };
+      }
+
+      rows.forEach(r => {
+        if (!Array.isArray(r) || r.length < 3) return;
+        const nonEmpty = r.filter(cell => cell !== undefined && cell !== null && String(cell).trim() !== "");
+        if (nonEmpty.length < 3) return;
+        const jNum = extractGameNumber(nonEmpty[0]);
+        if (jNum) {
+          const g1 = parseScoreCell(nonEmpty[1]);
+          const g2 = parseScoreCell(nonEmpty[2]);
+          if (g1 !== null && g2 !== null) gameScores[jNum] = { g1, g2 };
+        }
+      });
+      return { gameScores, teams };
+    }
+
+    function applyScoresToTrainingTarget(target, gameScores, teams) {
       target.matches.forEach(m => {
-        if (gameScores[m.game]) {
-          m.g1 = gameScores[m.game].g1;
-          m.g2 = gameScores[m.game].g2;
+        const sc = gameScores[m.game];
+        if (!sc) return;
+        const t = teams && teams[m.game];
+        // se o Excel tiver as equipas na ordem inversa à da app, troca os golos
+        if (t && t.t1 && t.t2 && m.team1 === t.t2 && m.team2 === t.t1) {
+          m.g1 = sc.g2;
+          m.g2 = sc.g1;
+        } else {
+          m.g1 = sc.g1;
+          m.g2 = sc.g2;
         }
       });
     }
@@ -4346,21 +4407,7 @@ function getMp3AudioElement() {
         const ws = wb.Sheets[sheetName];
         const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
 
-        const gameScores = {};
-        rows.forEach(r => {
-          if (!Array.isArray(r) || r.length < 3) return;
-          const nonEmpty = r.filter(cell => cell !== undefined && cell !== null && String(cell).trim() !== "");
-          if (nonEmpty.length < 3) return;
-
-          const jNum = extractGameNumber(nonEmpty[0]);
-          if (jNum) {
-            const g1 = parseScoreCell(nonEmpty[1]);
-            const g2 = parseScoreCell(nonEmpty[2]);
-            if (g1 !== null && g2 !== null) {
-              gameScores[jNum] = { g1, g2 };
-            }
-          }
-        });
+        const { gameScores, teams: gameTeams } = extractGameScoresFromRows(rows);
 
         const foundGames = Object.keys(gameScores).length;
         if (!foundGames) {
@@ -4386,7 +4433,7 @@ function getMp3AudioElement() {
           state.trainings.push(target);
         }
 
-        applyScoresToTrainingTarget(target, gameScores);
+        applyScoresToTrainingTarget(target, gameScores, gameTeams);
         importedCount++;
         notes.push(`Aba "${sheetName}" → ${target.name}: ${foundGames} jogo(s) importado(s).`);
       });
