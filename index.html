@@ -1381,11 +1381,11 @@
             <div id="h2hDetails" style="font-size:0.82rem; margin-bottom:10px;"></div>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:0.83rem;">
               <strong>Penáltis (Finalíssima):</strong>
-              <span>Sintrense Vermelho</span>
+              <span id="penTeamALabel">Sintrense Verde</span>
               <input type="number" min="0" class="pen-inp" id="penScoreA" oninput="onPenaltiesInput()" />
               <span>–</span>
               <input type="number" min="0" class="pen-inp" id="penScoreB" oninput="onPenaltiesInput()" />
-              <span>Sintrense Amarelo</span>
+              <span id="penTeamBLabel">Sintrense Vermelho</span>
               <button class="small" id="btnClearPens" onclick="clearPenalties()">Limpar Pens</button>
             </div>
           </div>
@@ -1858,7 +1858,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v28";
+    const APP_BUILD_ID = "v30";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -2635,18 +2635,35 @@ async function discoverWinnerPhotos() {
     for (let i = 0; i < state.trainings.length; i++) {
       const tr = state.trainings[i];
       if (tr.winnerPhoto || winnerPhotoProbed.has(tr.id)) continue;
-      if (!getTrainingWinner(tr)) continue;           // só treinos concluídos
+      if (!getTrainingWinner(tr)) continue;
       winnerPhotoProbed.add(tr.id);
       const n = i + 1;
+      const slug = tr.name.toLowerCase().replace(/^treino\s+/i, "").replace(/[^a-z0-9]+/g, "-");
+      const bases = [
+        `vencedoratreino${n}`,
+        `vencedora_treino_${n}`,
+        `treino${n}`,
+        `treino-${n}`,
+        `treino-${slug}`
+      ];
       let found = "";
       for (const dir of ["./img/", "./"]) {
-        for (const ext of ["jpg", "jpeg", "png", "webp", "JPG", "PNG"]) {
-          const url = `${dir}vencedoratreino${n}.${ext}`;
-          try {
-            const r = await fetch(appendCacheBust(url), { method: "HEAD", cache: "no-store" });
-            const ct = (r.headers.get("content-type") || "").toLowerCase();
-            if (r.ok && ct.startsWith("image/")) { found = url; break; }
-          } catch (e) {}
+        for (const base of bases) {
+          for (const ext of ["jpg", "jpeg", "png", "webp", "JPG", "JPEG", "PNG"]) {
+            const url = `${dir}${base}.${ext}`;
+            try {
+              let r = await fetch(appendCacheBust(url), { method: "HEAD", cache: "no-store" });
+              if (!r.ok && r.status === 405) {
+                r = await fetch(appendCacheBust(url), { method: "GET", cache: "no-store" });
+              }
+              const ct = (r.headers.get("content-type") || "").toLowerCase();
+              if (r.ok && (ct.startsWith("image/") || (!ct && url.match(/\.(jpg|jpeg|png|webp)$/i)))) {
+                found = url;
+                break;
+              }
+            } catch (e) {}
+          }
+          if (found) break;
         }
         if (found) break;
       }
@@ -2860,7 +2877,7 @@ function getMp3AudioElement() {
         const penB = Number.isInteger(training.penalties?.b) ? training.penalties.b : null;
         if (penA !== null && penB !== null && penA !== penB) {
           const tA = training.penalties?.teamA || "Sintrense Vermelho";
-          const tB = training.penalties?.teamB || "Sintrense Amarelo";
+          const tB = training.penalties?.teamB || "Sintrense Verde";
           const involvedX = x.team === tA || x.team === tB;
           const involvedY = y.team === tA || y.team === tB;
           if (involvedX && involvedY) {
@@ -3086,7 +3103,7 @@ function getMp3AudioElement() {
               ${avatarHtml}
               <div>
                 <div style="font-size:0.84rem; font-weight:700;">${c.name} <span class="tag tag-xmas">Treinador</span> ${c.isGk ? '<span class="tag">GR</span>' : ''}</div>
-                <div class="card-sub">${teamBadgeHtml(c.team, { modal: false })}</div>
+                <div class="card-sub">${teamBadgeHtml(c.team, { modal: false, isCoach: true, coachTeam: c.coachTeam || '' })}</div>
               </div>
             </div>
             <div style="display:flex; gap:5px;">
@@ -3147,7 +3164,18 @@ function getMp3AudioElement() {
     }
 
     function teamBadgeHtml(team, options = {}) {
-      if (!team) return `<span class="tag tag-xmas">Sem equipa · Lesão</span>`;
+      if (!team) {
+        if (options.coachTeam) {
+          const ct = options.coachTeam;
+          const cLogo = state.teamLogos?.[ct];
+          const cVisual = cLogo
+            ? `<img class="team-logo-img" src="${cLogo}" alt="${escapeHtmlAttr(ct)}" />`
+            : `<span class="team-dot" style="background:${TEAM_COLORS[ct] || '#94a3b8'}"></span>`;
+          return `<span class="team-badge">${cVisual}Treinador · ${escapeHtmlAttr(ct)}</span>`;
+        }
+        if (options.isCoach) return `<span class="tag">Sem equipa · Treinador</span>`;
+        return `<span class="tag tag-xmas">Sem equipa · Lesão</span>`;
+      }
       const { modal = true } = options;
       const logo = state.teamLogos?.[team];
       const visual = logo
@@ -3213,7 +3241,9 @@ function getMp3AudioElement() {
       document.getElementById("profileModalTitle").textContent = `🪪 ${fullName}`;
       document.getElementById("profileModalSub").textContent = player.team
         ? `${player.name} · ${player.team}`
-        : `${player.name} · Sem equipa sorteada`;
+        : (player.isCoach && player.coachTeam
+            ? `${player.name} · Treinador de ${player.coachTeam}`
+            : `${player.name} · Sem equipa sorteada`);
 
       const roles = [
         player.isCoach ? `<span class="tag tag-xmas">Treinador</span>` : "",
@@ -3554,7 +3584,7 @@ function getMp3AudioElement() {
       const winPct = matchesPlayed > 0 ? Math.round((wins / matchesPlayed) * 100) : 0;
 
       const { list: pStats } = computePlayerStats();
-      const teamPlayers = pStats.filter(item => item.player.team === teamName);
+      const teamPlayers = pStats.filter(item => item.player.team === teamName || (item.player.isCoach && item.player.coachTeam === teamName));
       const totalGoals = teamPlayers.reduce((acc, item) => acc + (item.goals || 0), 0);
       const totalAssists = teamPlayers.reduce((acc, item) => acc + (item.assists || 0), 0);
 
@@ -3894,7 +3924,7 @@ function getMp3AudioElement() {
                 <strong>${escapeHtmlAttr(item.player.name)}</strong>
               </div>
             </td>
-            <td>${teamBadgeHtml(item.player.team)}</td>
+            <td>${teamBadgeHtml(item.player.team, { isCoach: Boolean(item.player.isCoach), coachTeam: item.player.coachTeam || '' })}</td>
             <td class="num">${item.trainingsAttended} / ${completedCount}</td>
             <td class="num"><strong>${item.partPct}%</strong></td>
           </tr>
@@ -3961,6 +3991,10 @@ function getMp3AudioElement() {
         }).join("");
       }
 
+      const pTeamAEl = document.getElementById("penTeamALabel");
+      const pTeamBEl = document.getElementById("penTeamBLabel");
+      if (pTeamAEl) pTeamAEl.textContent = tr.penalties?.teamA || "Sintrense Vermelho";
+      if (pTeamBEl) pTeamBEl.textContent = tr.penalties?.teamB || "Sintrense Amarelo";
       document.getElementById("penScoreA").value = tr.penalties?.a ?? "";
       document.getElementById("penScoreB").value = tr.penalties?.b ?? "";
 
@@ -4114,7 +4148,7 @@ function getMp3AudioElement() {
                 </div>
               </div>
             </td>
-            <td>${teamBadgeHtml(item.player.team)}</td>
+            <td>${teamBadgeHtml(item.player.team, { isCoach: Boolean(item.player.isCoach), coachTeam: item.player.coachTeam || '' })}</td>
             <td class="center">${roleBadges}</td>
             <td class="num">${item.trainingsAttended}</td>
             <td class="num">${totalCompletedTrainings}</td>
@@ -4141,7 +4175,7 @@ function getMp3AudioElement() {
                     <div class="muted" style="font-size:0.72rem;">${escapeHtmlAttr(item.player.personal?.fullName || "")}</div>
                   </div>
                 </div>
-                ${teamBadgeHtml(item.player.team)}
+                ${teamBadgeHtml(item.player.team, { isCoach: Boolean(item.player.isCoach), coachTeam: item.player.coachTeam || '' })}
               </div>
               <div class="m-player-metrics" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
                 <div class="m-metric-box">
@@ -4207,7 +4241,7 @@ function getMp3AudioElement() {
                 </div>
               </div>
             </td>
-            <td>${teamBadgeHtml(item.player.team)}</td>
+            <td>${teamBadgeHtml(item.player.team, { isCoach: Boolean(item.player.isCoach), coachTeam: item.player.coachTeam || '' })}</td>
             <td class="center">${roleBadges}</td>
             <td class="num">${item.trainingsAttended}</td>
             <td class="num">${item.matchesPlayed}</td>
@@ -4242,7 +4276,7 @@ function getMp3AudioElement() {
                     <div class="muted" style="font-size:0.72rem;">${item.trainingsAttended} treinos · ${item.matchesPlayed} jogos (${item.partPct}%)</div>
                   </div>
                 </div>
-                ${teamBadgeHtml(item.player.team)}
+                ${teamBadgeHtml(item.player.team, { isCoach: Boolean(item.player.isCoach), coachTeam: item.player.coachTeam || '' })}
               </div>
               <div class="m-player-metrics">
                 <div class="m-metric-box">
@@ -4275,7 +4309,7 @@ function getMp3AudioElement() {
     function renderTeamsRoster() {
       const container = document.getElementById("teamsRosterCards");
       container.innerHTML = TEAMS.map(team => {
-        const roster = state.players.filter(p => p.team === team);
+        const roster = state.players.filter(p => p.team === team && !p.isCoach);
         const hasLogo = Boolean(state.teamLogos?.[team]);
         return `
           <div class="card">
@@ -4471,6 +4505,16 @@ function getMp3AudioElement() {
         }
 
         applyScoresToTrainingTarget(target, gameScores, gameTeams);
+        const penRowA = rows[17]; // row 18 (0-indexed 17): Fase | Equipa 1 | Pens | Pens | Equipa 2
+        if (Array.isArray(penRowA)) {
+          const pTeam1 = mapTeamName(String(penRowA[1] || "").trim());
+          const pTeam2 = mapTeamName(String(penRowA[4] || "").trim());
+          const pScore1 = parseScoreCell(penRowA[2]);
+          const pScore2 = parseScoreCell(penRowA[3]);
+          if (pTeam1 && pTeam2 && pScore1 !== null && pScore2 !== null) {
+            target.penalties = { teamA: pTeam1, teamB: pTeam2, a: pScore1, b: pScore2 };
+          }
+        }
         importedCount++;
         notes.push(`Aba "${sheetName}" → ${target.name}: ${foundGames} jogo(s) importado(s).`);
       });
@@ -4543,10 +4587,12 @@ function getMp3AudioElement() {
               // Treinador que jogou numa equipa (ocasiões especiais): coluna "Treinador" = Sim
               const isCoachRow = colCoachA >= 0 && ["sim", "s", "yes", "x", "1", "true"].includes(normPlayerName(r[colCoachA]));
               if (!isCoachRow) continue;
+              const mappedCoachTeam = colTeamA >= 0 ? mapTeamName(String(r[colTeamA] || "").trim()) : "";
               pMatch = {
                 id: "c_" + nAth.replace(/[^a-z0-9]+/g, "_"),
                 name: rawAth,
-                team: colTeamA >= 0 ? mapTeamName(String(r[colTeamA] || "").trim()) : "",
+                team: "",
+                coachTeam: colTeamA >= 0 ? mapTeamName(String(r[colTeamA] || "").trim()) : "",
                 isGk: false,          // treinadores: só estatísticas de presença
                 isCoach: true,
                 photo: ""
