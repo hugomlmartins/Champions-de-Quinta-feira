@@ -1858,7 +1858,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v30";
+    const APP_BUILD_ID = "v31";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -4733,12 +4733,16 @@ function getMp3AudioElement() {
               });
               if (!trMatch) continue;
 
+              const colT2 = penHdr.findIndex(h => h.includes("equipa 2") || h === "equipa2");
               const t1Mapped = colT1 >= 0 ? mapTeamName(String(r[colT1] || "").trim()) : "Sintrense Vermelho";
-              if (t1Mapped === "Sintrense Amarelo") {
-                trMatch.penalties = { a: p2, b: p1 };
-              } else {
-                trMatch.penalties = { a: p1, b: p2 };
-              }
+              const t2Mapped = colT2 >= 0 ? mapTeamName(String(r[colT2] || "").trim()) : "Sintrense Verde";
+              const prevPens = trMatch.penalties || {};
+              trMatch.penalties = {
+                teamA: t1Mapped || prevPens.teamA || "Sintrense Vermelho",
+                teamB: t2Mapped || prevPens.teamB || "Sintrense Verde",
+                a: p1,
+                b: p2
+              };
               pensSynced++;
             }
           }
