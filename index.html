@@ -1772,7 +1772,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
     ];
 
     const SHEET_DATES = [
-      "10-12-26", "17-12-26", "07-01-27", "14-01-27", "21-01-27", "28-01-27",
+      "10-12-26", "17-12-26", "20-12-26", "07-01-27", "14-01-27", "21-01-27", "28-01-27",
       "04-02-27", "11-02-27", "18-02-27", "25-02-27", "04-03-27", "11-03-27",
       "18-03-27", "25-03-27", "01-04-27", "08-04-27", "15-04-27", "22-04-27",
       "29-04-27", "06-05-27", "13-05-27", "20-05-27", "27-05-27",
@@ -1843,7 +1843,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       return {
         driveUrl: "",
         tournamentLogo: "",
-        xmasEdition: false,
+        xmasEdition: true,
         selectedTrainingId: trainings[0].id,
         activeModalMatchIdx: null,
         teamLogos: {
@@ -1858,7 +1858,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
 
     let state = buildDefaultState();
 
-    const APP_BUILD_ID = "v26";
+    const APP_BUILD_ID = "v28";
 
     function appendCacheBust(rawUrl, ver = APP_BUILD_ID) {
       if (!rawUrl || typeof rawUrl !== "string") return rawUrl;
@@ -2444,7 +2444,7 @@ Sintrense Verde: Miguel, Melo, Samir, Kerem, Paredes, Silvestre, Vale, Passarinh
       // 3b) correspondências por primeiro nome/alcunha — só se for inequívoco e o atleta ainda estiver livre
       results.filter(r => !r.p && !r.note).forEach(res => {
         const tokens = res.e.nFull.split(" ");
-        const cands = state.players.filter(p => !taken.has(p.id) && personalRosterKeysMatch(p, tokens));
+        const cands = state.players.filter(p => !p.isCoach && !taken.has(p.id) && personalRosterKeysMatch(p, tokens));
         if (cands.length === 1) { res.p = cands[0]; taken.set(cands[0].id, res); }
         else if (cands.length > 1) res.note = "ambíguo: " + cands.map(c => c.name).join(" / ");
       });
@@ -2622,7 +2622,38 @@ async function loadRepoWorkbook() {
   }
 
   if (!personalSheetLoaded) await loadPersonalSheetFromRepo();
+  await discoverWinnerPhotos();
   return loadedMatches;
+}
+
+// Procura automaticamente img/vencedoratreinoN.(jpg|jpeg|png|webp) para os treinos já concluídos
+// que ainda não tenham foto (N = posição do treino: Treino 1 = 1.º, Treino 2 = 2.º, ...).
+const winnerPhotoProbed = new Set();
+async function discoverWinnerPhotos() {
+  try {
+    let changed = false;
+    for (let i = 0; i < state.trainings.length; i++) {
+      const tr = state.trainings[i];
+      if (tr.winnerPhoto || winnerPhotoProbed.has(tr.id)) continue;
+      if (!getTrainingWinner(tr)) continue;           // só treinos concluídos
+      winnerPhotoProbed.add(tr.id);
+      const n = i + 1;
+      let found = "";
+      for (const dir of ["./img/", "./"]) {
+        for (const ext of ["jpg", "jpeg", "png", "webp", "JPG", "PNG"]) {
+          const url = `${dir}vencedoratreino${n}.${ext}`;
+          try {
+            const r = await fetch(appendCacheBust(url), { method: "HEAD", cache: "no-store" });
+            const ct = (r.headers.get("content-type") || "").toLowerCase();
+            if (r.ok && ct.startsWith("image/")) { found = url; break; }
+          } catch (e) {}
+        }
+        if (found) break;
+      }
+      if (found) { tr.winnerPhoto = appendCacheBust(found); changed = true; }
+    }
+    if (changed) renderAll();
+  } catch (e) {}
 }
 
 function getMp3AudioElement() {
@@ -2825,16 +2856,22 @@ function getMp3AudioElement() {
       const sorted = TEAMS.map(t => base[t]).sort((x, y) => {
         if (y.pts !== x.pts) return y.pts - x.pts;
 
-        const h2h = getHeadToHeadCombined(training, x.team, y.team);
-        if (h2h.gfA !== h2h.gfB) return h2h.gfB - h2h.gfA;
-
         const penA = Number.isInteger(training.penalties?.a) ? training.penalties.a : null;
         const penB = Number.isInteger(training.penalties?.b) ? training.penalties.b : null;
         if (penA !== null && penB !== null && penA !== penB) {
-          const pensForX = x.team === "Sintrense Vermelho" ? penA : (x.team === "Sintrense Amarelo" ? penB : 0);
-          const pensForY = y.team === "Sintrense Vermelho" ? penA : (y.team === "Sintrense Amarelo" ? penB : 0);
-          if (pensForX !== pensForY) return pensForY - pensForX;
+          const tA = training.penalties?.teamA || "Sintrense Vermelho";
+          const tB = training.penalties?.teamB || "Sintrense Amarelo";
+          const involvedX = x.team === tA || x.team === tB;
+          const involvedY = y.team === tA || y.team === tB;
+          if (involvedX && involvedY) {
+            const pensForX = x.team === tA ? penA : penB;
+            const pensForY = y.team === tA ? penA : penB;
+            if (pensForX !== pensForY) return pensForY - pensForX;
+          }
         }
+
+        const h2h = getHeadToHeadCombined(training, x.team, y.team);
+        if (h2h.gfA !== h2h.gfB) return h2h.gfB - h2h.gfA;
 
         if (y.dg !== x.dg) return y.dg - x.dg;
         if (y.gf !== x.gf) return y.gf - x.gf;
@@ -4482,6 +4519,10 @@ function getMp3AudioElement() {
             }
           });
 
+          const attHdrN = attHdr.map(h => normPlayerName(h));
+          const colTeamA = attHdrN.indexOf("equipa");
+          const colCoachA = attHdrN.indexOf("treinador");
+
           const presentByTr = new Map();
           dateCols.forEach(dc => presentByTr.set(dc.training.id, new Set()));
 
@@ -4493,12 +4534,25 @@ function getMp3AudioElement() {
             if (!nAth || nAth.startsWith("total") || nAth.startsWith("media") || nAth.startsWith("média")) continue;
 
             const aliasMap = { "santiago": "santi", "santi": "santiago" };
-            const pMatch = state.players.find(p => {
+            let pMatch = state.players.find(p => {
               const pn = normPlayerName(p.name);
               const pf = normPlayerName(p.personal?.fullName);
               return pn === nAth || pf === nAth || aliasMap[pn] === nAth || aliasMap[nAth] === pn;
             });
-            if (!pMatch) continue;
+            if (!pMatch) {
+              // Treinador que jogou numa equipa (ocasiões especiais): coluna "Treinador" = Sim
+              const isCoachRow = colCoachA >= 0 && ["sim", "s", "yes", "x", "1", "true"].includes(normPlayerName(r[colCoachA]));
+              if (!isCoachRow) continue;
+              pMatch = {
+                id: "c_" + nAth.replace(/[^a-z0-9]+/g, "_"),
+                name: rawAth,
+                team: colTeamA >= 0 ? mapTeamName(String(r[colTeamA] || "").trim()) : "",
+                isGk: false,          // treinadores: só estatísticas de presença
+                isCoach: true,
+                photo: ""
+              };
+              state.players.push(pMatch);
+            }
 
             dateCols.forEach(dc => {
               const rawCell = r[dc.colIdx];
